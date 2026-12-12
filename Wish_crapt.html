@@ -412,6 +412,10 @@
         wishZoomPulse 1.15s ease-in-out infinite alternate;
     }
 
+    .blowing-wish-text.english-card-font {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
     @keyframes wishZoomPulse {
       0% {
         transform: scale(0.985);
@@ -466,6 +470,10 @@
       filter: drop-shadow(0 3px 5px rgba(30, 41, 59, 0.25)) drop-shadow(0 1px 2px rgba(255, 255, 255, 0.85));
       transform-origin: center center;
       animation: wishZoomPulse 1.15s ease-in-out infinite alternate;
+    }
+
+    .sub-quote-text.english-card-font {
+      font-family: 'Plus Jakarta Sans', sans-serif;
     }
 
     /* Flying Decorative Emojis Inside Card */
@@ -1376,7 +1384,7 @@
               </span>
               <span class="fb-btn-text">
                 <span id="fbIdDisplay" class="fb-btn-title">Saroj kumar</span>
-                <span class="fb-btn-sub">Tap to message or connect on Facebook</span>
+                <span class="fb-btn-sub">Tap to message or connect on F...</span>
               </span>
             </span>
           </a>
@@ -1392,7 +1400,7 @@
             2. इससे हमें इस ऐप को आपके अनुसार बेहतर से बेहतर बनाने में मदद मिलेगी।
           </div>
           <div class="placeholder-msg-item">
-            3. जल्द ही आने वाले पावन पर्व मकर संक्रांति के लिए नया विशेष शुभकामना कार्ड जोड़ा जा रहा है।
+            3. जल्द ही आने वाले पावन पर्व मकर संक्रांति के लिए नया विशेष शुभकामना कार्ड जोड़ा जा रहा है, ताकि आप सभी को तिल-गुड़ जैसी मिठास भरी बधाइयाँ भेज सकें।
           </div>
         </div>
 
@@ -1462,8 +1470,8 @@
     (function () {
       'use strict';
 
-      const STORAGE_KEY = 'hny2027_mobile_wish_state_v2';
-      const SELECTED_CARD_KEY = 'nm_selected_card_id_v1';
+      const STORAGE_KEY = 'wishcraft_mobile_wish_state_v1';
+      const SELECTED_CARD_KEY = 'wishcraft_selected_card_id_v1';
 
       const ADMIN_FB_CONFIG = {
         displayName: 'Saroj kumar',
@@ -1515,8 +1523,8 @@
           shareTitle: 'Happy Birthday Wish',
           wishPrefix: '',
           wishLine1: 'की तरफ से',
-          wishLine2: 'जन्मदिन 🎂 की',
-          wishLine3: 'हार्दिक शुभकामनाएं',
+          wishLine2: 'जन्मदिन की हार्दिक',
+          wishLine3: 'बधाई और शुभकामनाएं',
           subQuote: '✨ हर जन्मदिन आपके जीवन में नई खुशियां, अच्छी सेहत और ढेर सारी कामयाबी लाए ✨',
           isEnglishCard: false
         },
@@ -1533,32 +1541,32 @@
         }
       };
 
-      // Note: bgPhoto base name will automatically probe .jpg, .png, .webp, .jpeg
+      // Optional per-card background photo paths; left blank so missing files never trigger broken requests
       const DEFAULT_CARDS = [
         {
           id: 'card-1',
           icon: '🎉',
-          title: 'Happy New Year',
+          title: 'Happy new year',
           desc: 'नये साल की शुभकामनाएं वाला कार्ड',
-          bgPhoto: 'happy_new_year.jpg',
+          bgPhoto: '',
           tag: 'Ready',
           isConfigured: true
         },
         {
           id: 'card-2',
           icon: '☀️',
-          title: 'Good Morning',
+          title: 'Good morning',
           desc: 'सुप्रभात संदेश और शुभकामना कार्ड',
-          bgPhoto: 'good_morning.jpg',
+          bgPhoto: '',
           tag: 'Ready',
           isConfigured: true
         },
         {
           id: 'card-3',
           icon: '🎂',
-          title: 'Happy Birthday',
+          title: 'Birthday',
           desc: 'जन्मदिन की बधाई भेजने के लिए',
-          bgPhoto: 'happy_birthday.jpg',
+          bgPhoto: '',
           tag: 'Ready',
           isConfigured: true
         },
@@ -1566,8 +1574,8 @@
           id: 'card-4',
           icon: '🎄',
           title: 'Merry Christmas',
-          desc: 'Warm Christmas & Happy Holidays wishes',
-          bgPhoto: 'happy_christmass.jpg',
+          desc: 'Warm wishes from Saroj — Merry Christmas & Happy Holidays!',
+          bgPhoto: '',
           tag: 'Ready',
           isConfigured: true
         },
@@ -1602,10 +1610,11 @@
 
       const PLACEHOLDER_LONG_MESSAGE =
         'यह कार्ड अभी तैयार किया जा रहा है और जल्द ही यहाँ एक खास संदेश जोड़ा जाएगा।\n\n' +
-        'कृपया आप एडमिन पेज में जाकर फीडबैक से हमें सुझाव दें और हमें बताएं कि क्या जोड़ना चाहिए।\n\n' +
-        'इससे हमें इस ऐप को आप सभी के अनुसार बेहतर से बेहतर बनाने में मदद मिलेगी।';
+        'कृपया आप एडमिन पेज में जाकर फीडबैक से हमें सुझाव दें और हमें बताएं कि क्या जोड़ना चाहिए\n\n' +
+        'इससे हमें इस ऐप को आप सभी के अनुसार बेहतर से बेहतर बनाने में मदद मिलेगी';
 
       const wishMainCard = document.getElementById('wishMainCard');
+      const mainWishHeading = document.getElementById('mainWishHeading');
       const headingTopEl = document.querySelector('.year-heading-top');
       const headingBottomEl = document.querySelector('.year-heading-bottom');
       const wishPrefixDisplay = document.getElementById('wishPrefixDisplay');
@@ -1650,7 +1659,7 @@
 
       const particleEls = Array.from(document.querySelectorAll('.particle'));
       const DEFAULT_PARTICLE_ICONS = particleEls.map((el) => el.textContent);
-      const CHRISTMAS_PARTICLE_ICONS = ['❄️', '🎄', '🎅', '🎁', '⭐', '🦋', '🦋'];
+      const CHRISTMAS_PARTICLE_ICONS = ['❄️', '🎄', '🎅', '🎁', '⭐', '🔔'];
 
       let lastFocusedTrigger = null;
       let activePhotoRequestToken = 0;
@@ -1793,11 +1802,13 @@
         });
       }
 
+      // Convert entire name string on submit
       function transliterateNameToHindi(input) {
         if (typeof input !== 'string') return '';
         return input.replace(/[A-Za-z]+/g, (wordPart) => transliterateWordToHindi(wordPart));
       }
 
+      // Decode state from URL query parameters if present
       function decodeUrlState() {
         try {
           const params = new URLSearchParams(window.location.search);
@@ -1828,6 +1839,7 @@
         }
       }
 
+      // Build shareable URL preserving active card and custom text
       function buildShareUrl(state) {
         try {
           const url = new URL(window.location.href);
@@ -1848,6 +1860,7 @@
         }
       }
 
+      // Load state from URL params first, then localStorage, then defaults
       function loadState() {
         const fromUrl = decodeUrlState();
         if (fromUrl) {
@@ -1882,6 +1895,7 @@
         }
       }
 
+      // Persist state safely in localStorage
       function saveState(nextState) {
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(nextState));
@@ -1890,53 +1904,37 @@
         }
       }
 
-      // Probe multiple common image extensions automatically so missing extensions don't break background photos
+      // Load only the active card's background image if configured and successfully loaded
       function syncActiveCardPhoto(state) {
         if (!selectedCardBgLayer) return;
         const token = ++activePhotoRequestToken;
         const cardItem = DEFAULT_CARDS.find((c) => c.id === (state && state.activeCardId));
-        const basePath = cardItem && typeof cardItem.bgPhoto === 'string' ? cardItem.bgPhoto.trim() : '';
+        const photoPath = cardItem && typeof cardItem.bgPhoto === 'string' ? cardItem.bgPhoto.trim() : '';
 
-        if (!basePath) {
+        if (!photoPath) {
           selectedCardBgLayer.style.opacity = '0';
           selectedCardBgLayer.style.backgroundImage = 'none';
           if (wishMainCard) wishMainCard.classList.remove('has-bg-photo');
           return;
         }
 
-        const hasExtension = /\.(jpg|jpeg|png|webp|gif|avif)$/i.test(basePath);
-        const candidates = hasExtension
-          ? [basePath]
-          : [`${basePath}.jpg`, `${basePath}.png`, `${basePath}.webp`, `${basePath}.jpeg`, basePath];
-
-        let idx = 0;
-
-        function tryNextCandidate() {
+        const probe = new Image();
+        probe.onload = () => {
           if (token !== activePhotoRequestToken) return;
-          if (idx >= candidates.length) {
-            selectedCardBgLayer.style.opacity = '0';
-            selectedCardBgLayer.style.backgroundImage = 'none';
-            if (wishMainCard) wishMainCard.classList.remove('has-bg-photo');
-            return;
-          }
-
-          const currentCandidate = candidates[idx++];
-          const probe = new Image();
-          probe.onload = () => {
-            if (token !== activePhotoRequestToken) return;
-            selectedCardBgLayer.style.backgroundImage = `url("${currentCandidate.replace(/"/g, '%22')}")`;
-            selectedCardBgLayer.style.opacity = '1';
-            if (wishMainCard) wishMainCard.classList.add('has-bg-photo');
-          };
-          probe.onerror = () => {
-            tryNextCandidate();
-          };
-          probe.src = currentCandidate;
-        }
-
-        tryNextCandidate();
+          selectedCardBgLayer.style.backgroundImage = `url("${photoPath.replace(/"/g, '%22')}")`;
+          selectedCardBgLayer.style.opacity = '1';
+          if (wishMainCard) wishMainCard.classList.add('has-bg-photo');
+        };
+        probe.onerror = () => {
+          if (token !== activePhotoRequestToken) return;
+          selectedCardBgLayer.style.opacity = '0';
+          selectedCardBgLayer.style.backgroundImage = 'none';
+          if (wishMainCard) wishMainCard.classList.remove('has-bg-photo');
+        };
+        probe.src = photoPath;
       }
 
+      // Update decorative particle icons for the active card theme
       function syncCardParticles(isChristmas) {
         particleEls.forEach((el, idx) => {
           el.textContent = isChristmas
@@ -1945,6 +1943,7 @@
         });
       }
 
+      // Sync all DOM text, fonts, labels, and visuals with active state
       function applyStateToDOM(state) {
         const isEnglish = Boolean(state.isEnglishCard || state.activeCardId === 'card-4');
         if (headingTopEl) headingTopEl.textContent = state.headingTop || DEFAULT_STATE.headingTop;
@@ -1955,6 +1954,13 @@
         wishLine2Display.textContent = state.wishLine2;
         wishLine3Display.textContent = state.wishLine3;
         subQuoteDisplay.textContent = state.subQuote;
+
+        if (mainWishHeading) {
+          mainWishHeading.classList.toggle('english-card-font', isEnglish);
+        }
+        if (subQuoteDisplay) {
+          subQuoteDisplay.classList.toggle('english-card-font', isEnglish);
+        }
 
         if (editNameBtnLabel) editNameBtnLabel.textContent = isEnglish ? 'Edit Name' : 'नाम बदलें';
         if (shareBtnLabel) shareBtnLabel.textContent = isEnglish ? 'Share Card' : 'शेयर करें';
@@ -2165,32 +2171,30 @@
       async function copyToClipboard(text) {
         let copied = false;
 
-        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        try {
+          const helper = document.createElement('textarea');
+          helper.value = text;
+          helper.setAttribute('readonly', '');
+          helper.style.position = 'fixed';
+          helper.style.top = '0';
+          helper.style.left = '-9999px';
+          helper.style.opacity = '0';
+          document.body.appendChild(helper);
+          helper.focus();
+          helper.select();
+          helper.setSelectionRange(0, helper.value.length);
+          copied = document.execCommand('copy');
+          document.body.removeChild(helper);
+        } catch (err) {
+          console.error('execCommand copy failed:', err);
+        }
+
+        if (!copied && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
           try {
             await navigator.clipboard.writeText(text);
             copied = true;
           } catch (err) {
             console.error('Async clipboard writeText failed:', err);
-          }
-        }
-
-        if (!copied) {
-          try {
-            const helper = document.createElement('textarea');
-            helper.value = text;
-            helper.setAttribute('readonly', '');
-            helper.style.position = 'fixed';
-            helper.style.top = '0';
-            helper.style.left = '-9999px';
-            helper.style.opacity = '0';
-            document.body.appendChild(helper);
-            helper.focus();
-            helper.select();
-            helper.setSelectionRange(0, helper.value.length);
-            copied = document.execCommand('copy');
-            document.body.removeChild(helper);
-          } catch (err) {
-            console.error('execCommand copy failed:', err);
           }
         }
 
@@ -2257,9 +2261,9 @@
         const formatted = `Admin Feedback (${ADMIN_FB_CONFIG.displayName} - ${ADMIN_FB_CONFIG.idLabel}):\n${text}`;
         const messengerUrl = buildMessengerUrl(ADMIN_FB_CONFIG.username);
 
-        const copied = await copyToClipboard(formatted);
         openMessengerUrl(messengerUrl);
 
+        const copied = await copyToClipboard(formatted);
         if (copied) {
           feedbackTextarea.value = '';
           showToast('मैसेज कॉपी हो गया — Messenger खुल रहा है');
@@ -2273,7 +2277,7 @@
         openOverlay(nameEditModal, document.getElementById('openNameEditBtn'), senderNameInput);
       });
 
-      // Single clean input handler for Hindi transliteration (on Hindi cards) or plain text (on English card)
+      // Handle live input with space-triggered Hindi transliteration on Hindi cards
       senderNameInput.addEventListener('input', () => {
         try {
           const isEnglish = Boolean(currentState.isEnglishCard || currentState.activeCardId === 'card-4');
@@ -2367,13 +2371,11 @@
               url: shareUrl
             });
             showToast(isEnglish ? 'Card shared' : 'शेयर हो गया');
+          } else if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(shareText);
+            showToast(isEnglish ? 'Link & message copied' : 'लिंक और संदेश कॉपी हो गया');
           } else {
-            const copied = await copyToClipboard(shareText);
-            if (copied) {
-              showToast(isEnglish ? 'Link & message copied' : 'लिंक और संदेश कॉपी हो गया');
-            } else {
-              showToast(isEnglish ? 'Ready to share' : 'शेयर करने के लिए तैयार');
-            }
+            showToast(isEnglish ? 'Ready to share' : 'शेयर करने के लिए तैयार');
           }
         } catch (err) {
           if (err && err.name !== 'AbortError') {
@@ -2431,50 +2433,46 @@
       let lastEmojiTime = performance.now();
 
       function stepFlyingEmojis(now) {
-        if (!document.hidden) {
-          const dt = Math.min(0.05, Math.max(0.001, (now - lastEmojiTime) / 1000));
-          lastEmojiTime = now;
+        const dt = Math.min(0.05, Math.max(0.001, (now - lastEmojiTime) / 1000));
+        lastEmojiTime = now;
 
-          const padX = 16;
-          const padY = 16;
-          const maxX = Math.max(padX + 40, screenBounds.width - padX - 24);
-          const maxY = Math.max(padY + 60, screenBounds.height - padY - 24);
+        const padX = 16;
+        const padY = 16;
+        const maxX = Math.max(padX + 40, screenBounds.width - padX - 24);
+        const maxY = Math.max(padY + 60, screenBounds.height - padY - 24);
 
-          for (let i = 0; i < flyingEmojis.length; i++) {
-            const p = flyingEmojis[i];
-            p.phase += p.flutterSpeed * dt;
+        for (let i = 0; i < flyingEmojis.length; i++) {
+          const p = flyingEmojis[i];
+          p.phase += p.flutterSpeed * dt;
 
-            const currentAngle = Math.atan2(p.vy, p.vx);
-            const nextAngle = currentAngle + Math.sin(p.phase * 0.55) * p.turnRate * dt;
-            const waveSpeed = p.targetSpeed * (0.85 + 0.22 * Math.sin(p.phase * 0.7));
+          const currentAngle = Math.atan2(p.vy, p.vx);
+          const nextAngle = currentAngle + Math.sin(p.phase * 0.55) * p.turnRate * dt;
+          const waveSpeed = p.targetSpeed * (0.85 + 0.22 * Math.sin(p.phase * 0.7));
 
-            p.vx = Math.cos(nextAngle) * waveSpeed;
-            p.vy = Math.sin(nextAngle) * waveSpeed;
+          p.vx = Math.cos(nextAngle) * waveSpeed;
+          p.vy = Math.sin(nextAngle) * waveSpeed;
 
-            p.x += p.vx * dt;
-            p.y += p.vy * dt + Math.cos(p.phase * 1.4) * 4.5 * dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt + Math.cos(p.phase * 1.4) * 4.5 * dt;
 
-            if (p.x < padX) {
-              p.x = padX;
-              p.vx = Math.abs(p.vx);
-            } else if (p.x > maxX) {
-              p.x = maxX;
-              p.vx = -Math.abs(p.vx);
-            }
-
-            if (p.y < padY) {
-              p.y = padY;
-              p.vy = Math.abs(p.vy);
-            } else if (p.y > maxY) {
-              p.y = maxY;
-              p.vy = -Math.abs(p.vy);
-            }
-
-            const tilt = p.baseRot + Math.sin(p.phase) * 18;
-            p.el.style.transform = `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0) rotate(${tilt.toFixed(1)}deg)`;
+          if (p.x < padX) {
+            p.x = padX;
+            p.vx = Math.abs(p.vx);
+          } else if (p.x > maxX) {
+            p.x = maxX;
+            p.vx = -Math.abs(p.vx);
           }
-        } else {
-          lastEmojiTime = now;
+
+          if (p.y < padY) {
+            p.y = padY;
+            p.vy = Math.abs(p.vy);
+          } else if (p.y > maxY) {
+            p.y = maxY;
+            p.vy = -Math.abs(p.vy);
+          }
+
+          const tilt = p.baseRot + Math.sin(p.phase) * 18;
+          p.el.style.transform = `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0) rotate(${tilt.toFixed(1)}deg)`;
         }
 
         window.requestAnimationFrame(stepFlyingEmojis);
@@ -2510,7 +2508,7 @@
           createSnowSprite(6.5, 0.92)
         ];
 
-        const SNOW_COUNT = 105;
+        const SNOW_COUNT = 165;
         const flakes = [];
 
         function createFlake(index, startAtTop) {
@@ -2533,32 +2531,30 @@
         }
 
         function renderSnowfall() {
-          if (!document.hidden) {
-            sctx.clearRect(0, 0, screenBounds.width, screenBounds.height);
+          sctx.clearRect(0, 0, screenBounds.width, screenBounds.height);
 
-            for (let i = 0; i < flakes.length; i++) {
-              const f = flakes[i];
-              f.phase += f.driftSpeed;
-              f.x += Math.sin(f.phase) * f.driftAmp;
-              f.y += f.vy;
+          for (let i = 0; i < flakes.length; i++) {
+            const f = flakes[i];
+            f.phase += f.driftSpeed;
+            f.x += Math.sin(f.phase) * f.driftAmp;
+            f.y += f.vy;
 
-              if (f.y > screenBounds.height + 24) {
-                flakes[i] = createFlake(i, true);
-                continue;
-              }
-              if (f.x < -25) f.x = screenBounds.width + 25;
-              if (f.x > screenBounds.width + 25) f.x = -25;
-
-              const drawW = f.sprite.width * f.scale;
-              const drawH = f.sprite.height * f.scale;
-              sctx.drawImage(
-                f.sprite,
-                f.x - drawW * 0.5,
-                f.y - drawH * 0.5,
-                drawW,
-                drawH
-              );
+            if (f.y > screenBounds.height + 24) {
+              flakes[i] = createFlake(i, true);
+              continue;
             }
+            if (f.x < -25) f.x = screenBounds.width + 25;
+            if (f.x > screenBounds.width + 25) f.x = -25;
+
+            const drawW = f.sprite.width * f.scale;
+            const drawH = f.sprite.height * f.scale;
+            sctx.drawImage(
+              f.sprite,
+              f.x - drawW * 0.5,
+              f.y - drawH * 0.5,
+              drawW,
+              drawH
+            );
           }
 
           window.requestAnimationFrame(renderSnowfall);
