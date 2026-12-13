@@ -42,7 +42,7 @@
       overflow-x: hidden;
     }
 
-    /* Slowly shifting ambient mix colors behind the card */
+    /* Slowly shifting ambient mix colors at the backmost screen layer */
     body::before {
       content: "";
       position: fixed;
@@ -55,34 +55,36 @@
         radial-gradient(circle at 28% 82%, rgba(216, 186, 255, 0.42), transparent 52%),
         radial-gradient(circle at 78% 78%, rgba(255, 224, 178, 0.44), transparent 48%);
       background-size: 160% 160%;
+      filter: blur(3px);
       animation: screenMixColorShift 18s ease-in-out infinite alternate;
     }
 
     @keyframes screenMixColorShift {
       0% {
         background-position: 0% 0%;
-        filter: hue-rotate(0deg);
+        filter: blur(3px) hue-rotate(0deg);
       }
       50% {
         background-position: 100% 50%;
-        filter: hue-rotate(38deg);
+        filter: blur(3px) hue-rotate(38deg);
       }
       100% {
         background-position: 20% 100%;
-        filter: hue-rotate(-28deg);
+        filter: blur(3px) hue-rotate(-28deg);
       }
     }
 
-    /* Backmost screen layer for active card background photo when available */
+    /* Backmost screen background photo layer */
     #selectedCardBgLayer {
       position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
+      inset: -12px;
+      width: calc(100% + 24px);
+      height: calc(100% + 24px);
       background-size: cover;
       background-position: center center;
       background-repeat: no-repeat;
       opacity: 0;
+      filter: blur(3px);
       pointer-events: none;
       z-index: 1;
       transition: opacity 0.3s ease;
@@ -113,13 +115,15 @@
       pointer-events: none;
     }
 
-    /* Main Content Card Wrapper */
+    /* Large Main Content Card Wrapper (above background screen, slightly more blur than screen) */
     #wishMainCard {
       position: relative;
       width: 100%;
       flex: 1 1 auto;
       min-height: 440px;
-      background: linear-gradient(160deg, var(--bg-top) 0%, var(--bg-base) 52%, var(--bg-bottom) 100%);
+      background: linear-gradient(160deg, rgba(238, 244, 252, 0.76) 0%, rgba(230, 238, 248, 0.72) 52%, rgba(220, 231, 245, 0.76) 100%);
+      backdrop-filter: blur(7px) saturate(118%);
+      -webkit-backdrop-filter: blur(7px) saturate(118%);
       border-radius: 32px;
       padding: 22px 20px 24px 20px;
       display: flex;
@@ -129,16 +133,16 @@
         14px 14px 28px var(--nm-shadow-dark),
         -12px -12px 24px var(--nm-shadow-light);
       border: 1px solid rgba(255, 255, 255, 0.75);
-      overflow: hidden;
+      overflow: visible;
       z-index: 5;
       transition: background 0.3s ease;
     }
 
-    /* Make main card subtly translucent when a background photo loads */
+    /* Make main card subtly translucent when a background photo loads while keeping stronger blur than screen */
     #wishMainCard.has-bg-photo {
-      background: linear-gradient(160deg, rgba(238, 244, 252, 0.72) 0%, rgba(230, 238, 248, 0.65) 52%, rgba(220, 231, 245, 0.72) 100%);
-      backdrop-filter: blur(4px);
-      -webkit-backdrop-filter: blur(4px);
+      background: linear-gradient(160deg, rgba(238, 244, 252, 0.68) 0%, rgba(230, 238, 248, 0.62) 52%, rgba(220, 231, 245, 0.68) 100%);
+      backdrop-filter: blur(8px) saturate(120%);
+      -webkit-backdrop-filter: blur(8px) saturate(120%);
     }
 
     /* Apply strict vertical height cap only when viewport height gives enough room */
@@ -182,8 +186,10 @@
       left: 32px;
     }
 
-    /* Neumorphic Pill & Button Surfaces */
+    /* Neumorphic Pill & Button Surfaces (topmost layer, keep existing blur unchanged) */
     .nm-pill {
+      position: relative;
+      z-index: 20;
       background: rgba(230, 238, 248, 0.025);
       backdrop-filter: blur(2.5px) saturate(125%);
       -webkit-backdrop-filter: blur(2.5px) saturate(125%);
@@ -219,6 +225,8 @@
     }
 
     .nm-btn {
+      position: relative;
+      z-index: 20;
       background: rgba(230, 238, 248, 0.025);
       backdrop-filter: blur(2.5px) saturate(125%);
       -webkit-backdrop-filter: blur(2.5px) saturate(125%);
@@ -259,7 +267,7 @@
     /* Top Header Inside Card */
     #topHeaderBar {
       position: relative;
-      z-index: 10;
+      z-index: 20;
       width: 100%;
       display: flex;
       align-items: center;
@@ -270,7 +278,7 @@
     /* Center Content Area */
     #centerWishSection {
       position: relative;
-      z-index: 10;
+      z-index: 12;
       flex: 1;
       width: 100%;
       display: flex;
@@ -364,8 +372,10 @@
       min-height: 0;
     }
 
-    /* Extra-transparent pressed neumorphic card behind main wish text */
+    /* Smallest inner card on topmost layer (keep existing blur unchanged) */
     .wish-pressed-card {
+      position: relative;
+      z-index: 20;
       margin: auto 0;
       width: calc(100% + 24px);
       max-height: 230px;
@@ -508,7 +518,7 @@
     /* Bottom Action Buttons Inside Card */
     #bottomFooterBar {
       position: relative;
-      z-index: 10;
+      z-index: 20;
       width: 100%;
       display: flex;
       flex-direction: row;
