@@ -2,7 +2,8 @@
 <html lang="hi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <!-- Accessibility aur mobile zoom ke liye user-scalable=no hata diya gaya hai -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Wish Craft</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -186,7 +187,7 @@
       left: 32px;
     }
 
-    /* Neumorphic Pill & Button Surfaces (topmost layer, keep existing blur unchanged) */
+    /* Neumorphic Pill & Button Surfaces */
     .nm-pill {
       position: relative;
       z-index: 20;
@@ -1551,7 +1552,6 @@
         }
       };
 
-      // Optional per-card background photo paths
       const DEFAULT_CARDS = [
         {
           id: 'card-1',
@@ -1677,7 +1677,6 @@
       fbIdDisplay.textContent = ADMIN_FB_CONFIG.displayName;
       openFbLink.href = ADMIN_FB_CONFIG.url;
 
-      // Display a short-lived status toast without blocking UI
       function showToast(message) {
         try {
           toastBanner.textContent = message;
@@ -1691,12 +1690,10 @@
         }
       }
 
-      // Normalize non-empty strings safely
       function cleanString(val, fallback) {
         return typeof val === 'string' && val.trim() ? val.trim() : fallback;
       }
 
-      // Convert a single English/Hinglish word into Devanagari Hindi
       function transliterateWordToHindi(word) {
         if (typeof word !== 'string' || !word) return '';
         if (!/[A-Za-z]/.test(word)) return word;
@@ -1802,7 +1799,6 @@
         return result;
       }
 
-      // Convert completed words before spaces while keeping the active word clean
       function convertCompletedWordsOnSpace(input) {
         if (typeof input !== 'string' || !input) return '';
         if (!/\s/.test(input)) return input;
@@ -1812,36 +1808,71 @@
         });
       }
 
-      // Convert entire name string on submit
       function transliterateNameToHindi(input) {
         if (typeof input !== 'string') return '';
         return input.replace(/[A-Za-z]+/g, (wordPart) => transliterateWordToHindi(wordPart));
       }
 
-      // Decode state from URL query parameters if present
+      // Base64URL helper for compact link encoding
+      function encodeShortPayload(obj) {
+        const json = JSON.stringify(obj);
+        const bytes = new TextEncoder().encode(json);
+        let binary = '';
+        for (let i = 0; i < bytes.length; i++) {
+          binary += String.fromCharCode(bytes[i]);
+        }
+        return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      }
+
+      function decodeShortPayload(token) {
+        if (!token || typeof token !== 'string') return null;
+        let base64 = token.replace(/-/g, '+').replace(/_/g, '/');
+        while (base64.length % 4) {
+          base64 += '=';
+        }
+        const binary = atob(base64);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) {
+          bytes[i] = binary.charCodeAt(i);
+        }
+        const json = new TextDecoder().decode(bytes);
+        return JSON.parse(json);
+      }
+
+      // Short link decoder: supports compact ?w=... and legacy short keys
       function decodeUrlState() {
         try {
           const params = new URLSearchParams(window.location.search);
-          const hasAnyParam = ['cid', 'n', 'wp', 'l1', 'l2', 'l3', 'q', 'ht', 'hb', 'st'].some((key) => params.has(key));
-          if (!hasAnyParam) return null;
+          const wToken = params.get('w');
 
-          const requestedCardId = cleanString(params.get('cid'), DEFAULT_STATE.activeCardId);
+          let parsedObj = null;
+          if (wToken) {
+            const rawDecoded = decodeShortPayload(wToken);
+            if (rawDecoded && typeof rawDecoded === 'object') {
+              parsedObj = {
+                cid: rawDecoded.c ?? rawDecoded.cid,
+                n: rawDecoded.n
+              };
+            }
+          }
+
+          const hasLegacy = params.has('cid') || params.has('n');
+          if (!parsedObj && !hasLegacy) return null;
+
+          const requestedCardId = cleanString(
+            parsedObj && parsedObj.cid !== undefined ? parsedObj.cid : params.get('cid'),
+            DEFAULT_STATE.activeCardId
+          );
           const validCard = DEFAULT_CARDS.find((c) => c.id === requestedCardId && c.isConfigured) || DEFAULT_CARDS[0];
           const cardPreset = CARD_PRESETS[validCard.id] || CARD_PRESETS['card-1'];
           const defaultName = cardPreset.isEnglishCard ? 'Saroj' : DEFAULT_STATE.senderName;
 
+          const rawName = parsedObj && parsedObj.n !== undefined ? parsedObj.n : params.get('n');
+
           return {
+            ...cardPreset,
             activeCardId: validCard.id,
-            senderName: cleanString(params.get('n'), defaultName),
-            wishPrefix: params.has('wp') ? String(params.get('wp') || '') : cardPreset.wishPrefix,
-            wishLine1: params.has('l1') ? String(params.get('l1') || '') : cardPreset.wishLine1,
-            wishLine2: cleanString(params.get('l2'), cardPreset.wishLine2),
-            wishLine3: cleanString(params.get('l3'), cardPreset.wishLine3),
-            subQuote: cleanString(params.get('q'), cardPreset.subQuote),
-            headingTop: cleanString(params.get('ht'), cardPreset.headingTop),
-            headingBottom: cleanString(params.get('hb'), cardPreset.headingBottom),
-            shareTitle: cleanString(params.get('st'), cardPreset.shareTitle),
-            isEnglishCard: Boolean(cardPreset.isEnglishCard)
+            senderName: cleanString(rawName, defaultName)
           };
         } catch (err) {
           console.error('Failed to decode URL state:', err);
@@ -1849,28 +1880,35 @@
         }
       }
 
-      // Build shareable URL preserving active card and custom text
-      function buildShareUrl(state) {
+      // Build compact shareable link: sirf card id aur sender name encode hota hai
+      function buildShortShareUrl(state) {
         try {
           const url = new URL(window.location.href);
-          url.searchParams.set('cid', state.activeCardId || DEFAULT_STATE.activeCardId);
-          url.searchParams.set('n', state.senderName);
-          url.searchParams.set('wp', state.wishPrefix || '');
-          url.searchParams.set('l1', state.wishLine1 || '');
-          url.searchParams.set('l2', state.wishLine2);
-          url.searchParams.set('l3', state.wishLine3);
-          url.searchParams.set('q', state.subQuote);
-          url.searchParams.set('ht', state.headingTop);
-          url.searchParams.set('hb', state.headingBottom);
-          url.searchParams.set('st', state.shareTitle);
+          url.search = '';
+          url.hash = '';
+
+          const cardId = state.activeCardId || DEFAULT_STATE.activeCardId;
+          const preset = CARD_PRESETS[cardId] || CARD_PRESETS['card-1'];
+          const defaultName = preset.isEnglishCard ? 'Saroj' : DEFAULT_STATE.senderName;
+          const nameVal = (state.senderName || defaultName).trim();
+
+          // Agar dono default hain to bilkul clean base URL return karo
+          if (cardId === 'card-1' && nameVal === DEFAULT_STATE.senderName) {
+            return url.toString();
+          }
+
+          const payload = encodeShortPayload({
+            c: cardId,
+            n: nameVal
+          });
+          url.searchParams.set('w', payload);
           return url.toString();
         } catch (err) {
-          console.error('Failed to build share URL:', err);
+          console.error('Failed to build short share URL:', err);
           return window.location.href;
         }
       }
 
-      // Load state from URL params first, then localStorage, then defaults
       function loadState() {
         const fromUrl = decodeUrlState();
         if (fromUrl) {
@@ -1887,17 +1925,9 @@
           const cardPreset = CARD_PRESETS[validCard.id] || CARD_PRESETS['card-1'];
 
           return {
+            ...cardPreset,
             activeCardId: validCard.id,
-            senderName: cleanString(parsed.senderName, cardPreset.isEnglishCard ? 'Saroj' : DEFAULT_STATE.senderName),
-            wishPrefix: typeof parsed.wishPrefix === 'string' ? parsed.wishPrefix : cardPreset.wishPrefix,
-            wishLine1: typeof parsed.wishLine1 === 'string' ? parsed.wishLine1 : cardPreset.wishLine1,
-            wishLine2: cleanString(parsed.wishLine2, cardPreset.wishLine2),
-            wishLine3: cleanString(parsed.wishLine3, cardPreset.wishLine3),
-            subQuote: cleanString(parsed.subQuote, cardPreset.subQuote),
-            headingTop: cleanString(parsed.headingTop, cardPreset.headingTop),
-            headingBottom: cleanString(parsed.headingBottom, cardPreset.headingBottom),
-            shareTitle: cleanString(parsed.shareTitle, cardPreset.shareTitle),
-            isEnglishCard: Boolean(cardPreset.isEnglishCard)
+            senderName: cleanString(parsed.senderName, cardPreset.isEnglishCard ? 'Saroj' : DEFAULT_STATE.senderName)
           };
         } catch (err) {
           console.error('Failed to load state:', err);
@@ -1905,7 +1935,6 @@
         }
       }
 
-      // Persist state safely in localStorage
       function saveState(nextState) {
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(nextState));
@@ -1914,25 +1943,22 @@
         }
       }
 
-      // Load only the active card's background image if configured and successfully loaded
+      // Fix: image load hone ke baad hi background show karo taaki flash na ho
       function syncActiveCardPhoto(state) {
         if (!selectedCardBgLayer) return;
         const token = ++activePhotoRequestToken;
         const cardItem = DEFAULT_CARDS.find((c) => c.id === (state && state.activeCardId));
         const photoPath = cardItem && typeof cardItem.bgPhoto === 'string' ? cardItem.bgPhoto.trim() : '';
 
+        selectedCardBgLayer.style.opacity = '0';
+        if (wishMainCard) wishMainCard.classList.remove('has-bg-photo');
+
         if (!photoPath) {
-          selectedCardBgLayer.style.opacity = '0';
           selectedCardBgLayer.style.backgroundImage = 'none';
-          if (wishMainCard) wishMainCard.classList.remove('has-bg-photo');
           return;
         }
 
         const encodedPath = photoPath.replace(/"/g, '%22');
-        selectedCardBgLayer.style.backgroundImage = `url("${encodedPath}")`;
-        selectedCardBgLayer.style.opacity = '1';
-        if (wishMainCard) wishMainCard.classList.add('has-bg-photo');
-
         const probe = new Image();
         probe.onload = () => {
           if (token !== activePhotoRequestToken) return;
@@ -1949,7 +1975,6 @@
         probe.src = photoPath;
       }
 
-      // Update decorative particle icons for the active card theme
       function syncCardParticles(isChristmas) {
         particleEls.forEach((el, idx) => {
           el.textContent = isChristmas
@@ -1958,7 +1983,6 @@
         });
       }
 
-      // Sync all DOM text, fonts, labels, and visuals with active state
       function applyStateToDOM(state) {
         const isEnglish = Boolean(state.isEnglishCard || state.activeCardId === 'card-4');
         if (headingTopEl) headingTopEl.textContent = state.headingTop || DEFAULT_STATE.headingTop;
@@ -2292,11 +2316,11 @@
         openOverlay(nameEditModal, document.getElementById('openNameEditBtn'), senderNameInput);
       });
 
-      // Handle live input with space-triggered Hindi transliteration on Hindi cards
+      // Fix: typing ke dauran empty input ko fallback se overwrite na karein
       senderNameInput.addEventListener('input', () => {
         try {
           const isEnglish = Boolean(currentState.isEnglishCard || currentState.activeCardId === 'card-4');
-          const rawVal = senderNameInput.value;
+          let rawVal = senderNameInput.value;
 
           if (!isEnglish) {
             const prevStart = senderNameInput.selectionStart ?? rawVal.length;
@@ -2306,26 +2330,22 @@
             if (convertedWithSpace !== rawVal) {
               const diff = convertedWithSpace.length - rawVal.length;
               senderNameInput.value = convertedWithSpace;
+              rawVal = convertedWithSpace;
               const nextStart = Math.max(0, Math.min(convertedWithSpace.length, prevStart + diff));
               const nextEnd = Math.max(0, Math.min(convertedWithSpace.length, prevEnd + diff));
               senderNameInput.setSelectionRange(nextStart, nextEnd);
             }
           }
 
-          const fallbackName = isEnglish ? 'Saroj' : DEFAULT_STATE.senderName;
-          const nextName = cleanString(senderNameInput.value, fallbackName);
-          currentState = {
-            ...currentState,
-            senderName: nextName
-          };
-          saveState(currentState);
-          applyStateToDOM(currentState);
+          const previewName = rawVal.trim() ? rawVal : '';
+          senderNameDisplay.textContent = previewName;
         } catch (err) {
-          console.error('Failed during name conversion and auto-save:', err);
+          console.error('Failed during live name preview:', err);
         }
       });
 
       closeNameModalBtn.addEventListener('click', () => {
+        applyStateToDOM(currentState);
         closeOverlay(nameEditModal);
       });
 
@@ -2347,7 +2367,10 @@
       });
 
       nameEditModal.addEventListener('click', (event) => {
-        if (event.target === nameEditModal) closeOverlay(nameEditModal);
+        if (event.target === nameEditModal) {
+          applyStateToDOM(currentState);
+          closeOverlay(nameEditModal);
+        }
       });
 
       closeUnsetModalBtn.addEventListener('click', closeUnsetCardPopup);
@@ -2362,6 +2385,7 @@
           if (unsetCardModal.classList.contains('active')) {
             closeUnsetCardPopup();
           } else if (nameEditModal.classList.contains('active')) {
+            applyStateToDOM(currentState);
             closeOverlay(nameEditModal);
           } else if (adminPageOverlay.classList.contains('active')) {
             closeOverlay(adminPageOverlay);
@@ -2371,26 +2395,31 @@
         }
       });
 
+      // Fix: shareText mein duplicate URL nahi aur link compact hai
       document.getElementById('shareWishBtn').addEventListener('click', async () => {
         const isEnglish = Boolean(currentState.isEnglishCard || currentState.activeCardId === 'card-4');
         const titleLabel = currentState.shareTitle || DEFAULT_STATE.shareTitle;
         const firstLine = `${currentState.wishPrefix || ''}${currentState.senderName} ${currentState.wishLine1 || ''}`.trim();
         const mainWishFull = `${firstLine} ${currentState.wishLine2} ${currentState.wishLine3}`.trim();
-        const shareUrl = buildShareUrl(currentState);
-        const shareText = `${titleLabel}\n${mainWishFull}\n${currentState.subQuote}\n${shareUrl}`.trim();
+        const shareUrl = buildShortShareUrl(currentState);
+        const shareMessageOnly = `${titleLabel}\n${mainWishFull}\n${currentState.subQuote}`.trim();
+
         try {
           if (navigator.share) {
             await navigator.share({
               title: titleLabel,
-              text: shareText,
+              text: shareMessageOnly,
               url: shareUrl
             });
             showToast(isEnglish ? 'Card shared' : 'शेयर हो गया');
-          } else if (navigator.clipboard && navigator.clipboard.writeText) {
-            await navigator.clipboard.writeText(shareText);
-            showToast(isEnglish ? 'Link & message copied' : 'लिंक और संदेश कॉपी हो गया');
           } else {
-            showToast(isEnglish ? 'Ready to share' : 'शेयर करने के लिए तैयार');
+            const combinedForCopy = `${shareMessageOnly}\n${shareUrl}`.trim();
+            const copied = await copyToClipboard(combinedForCopy);
+            showToast(
+              copied
+                ? (isEnglish ? 'Short link copied' : 'छोटा लिंक और संदेश कॉपी हो गया')
+                : (isEnglish ? 'Please try again' : 'दोबारा कोशिश करें')
+            );
           }
         } catch (err) {
           if (err && err.name !== 'AbortError') {
