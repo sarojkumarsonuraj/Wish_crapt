@@ -2398,26 +2398,19 @@
       // Fix: shareText mein duplicate URL nahi aur link compact hai
       document.getElementById('shareWishBtn').addEventListener('click', async () => {
         const isEnglish = Boolean(currentState.isEnglishCard || currentState.activeCardId === 'card-4');
-        const titleLabel = currentState.shareTitle || DEFAULT_STATE.shareTitle;
-        const firstLine = `${currentState.wishPrefix || ''}${currentState.senderName} ${currentState.wishLine1 || ''}`.trim();
-        const mainWishFull = `${firstLine} ${currentState.wishLine2} ${currentState.wishLine3}`.trim();
         const shareUrl = buildShortShareUrl(currentState);
-        const shareMessageOnly = `${titleLabel}\n${mainWishFull}\n${currentState.subQuote}`.trim();
 
         try {
           if (navigator.share) {
             await navigator.share({
-              title: titleLabel,
-              text: shareMessageOnly,
               url: shareUrl
             });
-            showToast(isEnglish ? 'Card shared' : 'शेयर हो गया');
+            showToast(isEnglish ? 'Link shared' : 'लिंक शेयर हो गया');
           } else {
-            const combinedForCopy = `${shareMessageOnly}\n${shareUrl}`.trim();
-            const copied = await copyToClipboard(combinedForCopy);
+            const copied = await copyToClipboard(shareUrl);
             showToast(
               copied
-                ? (isEnglish ? 'Short link copied' : 'छोटा लिंक और संदेश कॉपी हो गया')
+                ? (isEnglish ? 'Link copied' : 'लिंक कॉपी हो गया')
                 : (isEnglish ? 'Please try again' : 'दोबारा कोशिश करें')
             );
           }
