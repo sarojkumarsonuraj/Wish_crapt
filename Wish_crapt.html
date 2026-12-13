@@ -4,7 +4,8 @@
   <meta charset="UTF-8" />
   <!-- Accessibility aur mobile zoom ke liye user-scalable=no hata diya gaya hai -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Wish Craft</title>
+  <meta name="theme-color" content="#e6eef8" />
+  <title>Wish Crapt</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Gotu&family=Lily+Script+One&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
@@ -1164,6 +1165,140 @@
       cursor: pointer;
     }
 
+    /* PWA Install Banner Popup (Auto-dismiss in 10s + Swipe to dismiss) */
+    #installPopupBanner {
+      position: fixed;
+      left: 50%;
+      top: 18px;
+      bottom: auto;
+      transform: translateX(-50%) translateY(-140%);
+      width: calc(100% - 28px);
+      max-width: 420px;
+      z-index: 65;
+      background: linear-gradient(160deg, var(--bg-top) 0%, var(--bg-base) 55%, var(--bg-bottom) 100%);
+      border-radius: 24px;
+      padding: 12px 14px;
+      box-shadow:
+        12px 12px 24px var(--nm-shadow-dark),
+        -10px -10px 20px var(--nm-shadow-light);
+      border: 1px solid rgba(255, 255, 255, 0.82);
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      opacity: 0;
+      touch-action: pan-x;
+      user-select: none;
+      transition: transform 0.28s ease, opacity 0.28s ease;
+    }
+
+    #installPopupBanner.visible {
+      display: flex;
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    #installPopupBanner.swiping {
+      transition: none;
+    }
+
+    .install-banner-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .install-logo-box {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      overflow: hidden;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow:
+        4px 4px 8px var(--nm-shadow-dark),
+        -4px -4px 8px var(--nm-shadow-light);
+    }
+
+    .install-logo-box svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .install-banner-text {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .install-banner-title {
+      margin: 0;
+      font-family: 'Plus Jakarta Sans', 'Gotu', sans-serif;
+      font-size: 17px;
+      font-weight: 800;
+      line-height: 1.2;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .install-banner-sub {
+      margin: 2px 0 0 0;
+      font-family: 'Plus Jakarta Sans', 'Gotu', sans-serif;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .install-banner-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .install-confirm-btn {
+      padding: 8px 13px;
+      border-radius: 9999px;
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      background: linear-gradient(145deg, #eef4fc 0%, #dbe7f7 100%);
+      font-family: 'Plus Jakarta Sans', 'Gotu', sans-serif;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--accent-indigo);
+      box-shadow:
+        4px 4px 8px var(--nm-shadow-dark),
+        -4px -4px 8px var(--nm-shadow-light);
+      cursor: pointer;
+    }
+
+    .install-dismiss-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 9999px;
+      border: 1px solid rgba(255, 255, 255, 0.72);
+      background: var(--bg-base);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--text-muted);
+      box-shadow:
+        3px 3px 6px var(--nm-shadow-dark),
+        -3px -3px 6px var(--nm-shadow-light);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
     /* Toast Notification */
     #toastBanner {
       position: fixed;
@@ -1465,7 +1600,7 @@
     </div>
   </div>
 
-  <!-- Popup Modal for Unset Futurest Cards -->
+  <!-- Popup Modal for Futurest Unset Cards -->
   <div id="unsetCardModal" class="nm-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="unsetModalTitle">
     <div class="nm-modal-sheet">
       <div class="nm-modal-header">
@@ -1474,6 +1609,192 @@
       </div>
       <div id="unsetModalMessage" class="nm-modal-message-box"></div>
       <button id="okUnsetModalBtn" type="button" class="nm-modal-ok-btn">ठीक है</button>
+    </div>
+  </div>
+
+  <!-- Swipeable Install Popup with Wish Craft 3D Logo -->
+  <div id="installPopupBanner" role="region" aria-label="Install Wish Crapt App">
+    <div class="install-banner-left">
+      <div class="install-logo-box" aria-hidden="true">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-labelledby="logoTitle logoDesc">
+          <title id="logoTitle">Wish Crapt 3D Logo</title>
+          <desc id="logoDesc">A 3D layered greeting card, golden ribbon, glowing heart emblem, and stylized WC badge for Wish Crapt</desc>
+          <defs>
+            <linearGradient id="tile3dTop" x1="10%" y1="0%" x2="90%" y2="100%">
+              <stop offset="0%" stop-color="#f8fbff" />
+              <stop offset="48%" stop-color="#e5eef9" />
+              <stop offset="100%" stop-color="#cbd9ec" />
+            </linearGradient>
+            <linearGradient id="tile3dLip" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#9fb3cf" />
+              <stop offset="50%" stop-color="#b8c9e0" />
+              <stop offset="100%" stop-color="#8fa5c4" />
+            </linearGradient>
+            <linearGradient id="backCard3d" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#6366f1" />
+              <stop offset="50%" stop-color="#9333ea" />
+              <stop offset="100%" stop-color="#db2777" />
+            </linearGradient>
+            <linearGradient id="frontCard3d" x1="15%" y1="0%" x2="85%" y2="100%">
+              <stop offset="0%" stop-color="#ffffff" />
+              <stop offset="65%" stop-color="#f4f8fd" />
+              <stop offset="100%" stop-color="#e1ebf7" />
+            </linearGradient>
+            <linearGradient id="gold3dGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#fef08a" />
+              <stop offset="32%" stop-color="#facc15" />
+              <stop offset="72%" stop-color="#f59e0b" />
+              <stop offset="100%" stop-color="#b45309" />
+            </linearGradient>
+            <linearGradient id="heart3dGrad" x1="20%" y1="10%" x2="85%" y2="95%">
+              <stop offset="0%" stop-color="#818cf8" />
+              <stop offset="42%" stop-color="#a855f7" />
+              <stop offset="82%" stop-color="#ec4899" />
+              <stop offset="100%" stop-color="#be185d" />
+            </linearGradient>
+            <linearGradient id="glossSheen" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#ffffff" stop-opacity="0.65" />
+              <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+            </linearGradient>
+            <radialGradient id="floorShadow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#1e293b" stop-opacity="0.28" />
+              <stop offset="65%" stop-color="#475569" stop-opacity="0.10" />
+              <stop offset="100%" stop-color="#475569" stop-opacity="0" />
+            </radialGradient>
+            <filter id="elevated3dShadow" x="-25%" y="-25%" width="150%" height="155%">
+              <feDropShadow dx="0" dy="18" stdDeviation="14" flood-color="#334155" flood-opacity="0.24" />
+              <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.12" />
+            </filter>
+            <filter id="gem3dGlow" x="-30%" y="-30%" width="160%" height="160%">
+              <feDropShadow dx="0" dy="8" stdDeviation="7" flood-color="#d97706" flood-opacity="0.32" />
+            </filter>
+            <linearGradient id="wcGoldTextGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#fef08a" />
+              <stop offset="30%" stop-color="#facc15" />
+              <stop offset="72%" stop-color="#f59e0b" />
+              <stop offset="100%" stop-color="#b45309" />
+            </linearGradient>
+            <linearGradient id="wcGoldSwash" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#f59e0b" />
+              <stop offset="50%" stop-color="#facc15" />
+              <stop offset="100%" stop-color="#ea580c" />
+            </linearGradient>
+            <filter id="wcBadgeShadow" x="-25%" y="-25%" width="150%" height="160%">
+              <feDropShadow dx="0" dy="6" stdDeviation="5" flood-color="#1e293b" flood-opacity="0.24" />
+            </filter>
+          </defs>
+          <rect x="28" y="42" width="456" height="456" rx="112" fill="url(#tile3dLip)" />
+          <rect x="28" y="26" width="456" height="456" rx="112" fill="url(#tile3dTop)" stroke="#ffffff" stroke-width="6" />
+          <path d="M96 34 H416 A64 64 0 0 1 476 94 V126 Q256 96 36 126 V94 A64 64 0 0 1 96 34 Z" fill="url(#glossSheen)" />
+          <rect x="52" y="50" width="408" height="408" rx="92" fill="none" stroke="#94a3b8" stroke-width="2" stroke-dasharray="10 10" opacity="0.45" />
+          <ellipse cx="256" cy="392" rx="136" ry="26" fill="url(#floorShadow)" />
+          <g transform="translate(256, 266) rotate(-12) translate(-256, -266)">
+            <rect x="138" y="162" width="236" height="196" rx="34" fill="#6d28d9" />
+            <rect x="138" y="152" width="236" height="196" rx="34" fill="url(#backCard3d)" stroke="#f5d0fe" stroke-width="2.5" opacity="0.92" />
+          </g>
+          <g filter="url(#elevated3dShadow)">
+            <rect x="128" y="158" width="256" height="212" rx="36" fill="#cbd5e1" />
+            <rect x="128" y="146" width="256" height="212" rx="36" fill="url(#frontCard3d)" stroke="#ffffff" stroke-width="4" />
+            <path d="M128 182 Q128 146 164 146 L348 146 Q384 146 384 182 L384 202 L128 202 Z" fill="url(#gold3dGrad)" />
+            <rect x="130" y="198" width="252" height="5" fill="#92400e" opacity="0.28" />
+            <path d="M154 155 H358" stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity="0.7" />
+            <path
+              d="M256 300 C256 300 212 273 212 245 C212 231 223 221 237 221 C246 221 252 225 256 232 C260 225 266 221 275 221 C289 221 300 231 300 245 C300 273 256 300 256 300 Z"
+              fill="#7e22ce"
+              opacity="0.28"
+              transform="translate(0, 4)"
+            />
+            <path
+              d="M256 298 C256 298 212 271 212 243 C212 229 223 219 237 219 C246 219 252 223 256 230 C260 223 266 219 275 219 C289 219 300 229 300 243 C300 271 256 298 256 298 Z"
+              fill="url(#heart3dGrad)"
+              stroke="#ffffff"
+              stroke-width="2.5"
+            />
+            <path
+              d="M226 233 C229 227 235 225 240 226"
+              fill="none"
+              stroke="#ffffff"
+              stroke-width="3"
+              stroke-linecap="round"
+              opacity="0.75"
+            />
+            <g filter="url(#wcBadgeShadow)">
+              <rect
+                x="184"
+                y="286"
+                width="144"
+                height="50"
+                rx="25"
+                fill="#ffffff"
+                stroke="url(#wcGoldSwash)"
+                stroke-width="3.5"
+              />
+              <text
+                x="256"
+                y="321"
+                text-anchor="middle"
+                font-family="'Plus Jakarta Sans', 'Segoe UI', sans-serif"
+                font-size="32"
+                font-weight="800"
+                letter-spacing="0.5"
+                fill="url(#wcGoldTextGrad)"
+              >W<tspan font-size="25" dy="-1">c</tspan></text>
+            </g>
+          </g>
+          <g>
+            <path
+              d="M124 114 L131 131 L148 138 L131 145 L124 162 L117 145 L100 138 L117 131 Z"
+              fill="#581c87"
+              opacity="0.35"
+            />
+            <path
+              d="M124 106 L131 123 L148 130 L131 137 L124 154 L117 137 L100 130 L117 123 Z"
+              fill="url(#backCard3d)"
+              stroke="#ffffff"
+              stroke-width="2"
+              stroke-linejoin="round"
+            />
+          </g>
+          <g filter="url(#gem3dGlow)" transform="translate(382, 134) rotate(12) translate(-382, -134)">
+            <path
+              d="M382 88 L396 120 L430 134 L396 148 L382 180 L368 148 L334 134 L368 120 Z"
+              fill="#92400e"
+              opacity="0.32"
+              transform="translate(0, 5)"
+            />
+            <path
+              d="M382 86 L396 118 L430 132 L396 146 L382 178 L368 146 L334 132 L368 118 Z"
+              fill="url(#gold3dGrad)"
+              stroke="#ffffff"
+              stroke-width="2.5"
+              stroke-linejoin="round"
+            />
+            <path
+              d="M382 98 L390 124 L382 132 L374 124 Z"
+              fill="#ffffff"
+              opacity="0.55"
+            />
+          </g>
+          <g>
+            <circle cx="108" cy="370" r="11" fill="#92400e" opacity="0.3" />
+            <circle cx="108" cy="367" r="11" fill="url(#gold3dGrad)" stroke="#ffffff" stroke-width="2" />
+            <circle cx="105" cy="364" r="3" fill="#ffffff" opacity="0.8" />
+          </g>
+          <g>
+            <circle cx="404" cy="358" r="13" fill="#4c1d95" opacity="0.3" />
+            <circle cx="404" cy="355" r="13" fill="url(#backCard3d)" stroke="#ffffff" stroke-width="2" />
+            <circle cx="400" cy="351" r="3.5" fill="#ffffff" opacity="0.8" />
+          </g>
+        </svg>
+      </div>
+      <div class="install-banner-text">
+        <p class="install-banner-title">Wish Crapt App</p>
+      </div>
+    </div>
+
+    <div class="install-banner-actions">
+      <button id="installConfirmBtn" type="button" class="install-confirm-btn">Install</button>
+      <button id="installDismissBtn" type="button" class="install-dismiss-btn" aria-label="Dismiss install banner">✕</button>
     </div>
   </div>
 
@@ -1669,6 +1990,11 @@
       const closeUnsetModalBtn = document.getElementById('closeUnsetModalBtn');
       const okUnsetModalBtn = document.getElementById('okUnsetModalBtn');
 
+      const installPopupBanner = document.getElementById('installPopupBanner');
+      const installBannerSub = document.getElementById('installBannerSub');
+      const installConfirmBtn = document.getElementById('installConfirmBtn');
+      const installDismissBtn = document.getElementById('installDismissBtn');
+
       const particleEls = Array.from(document.querySelectorAll('.particle'));
       const DEFAULT_PARTICLE_ICONS = particleEls.map((el) => el.textContent);
       const CHRISTMAS_PARTICLE_ICONS = ['❄️', '🎄', '🎅', '🎁', '⭐', '🔔'];
@@ -1680,6 +2006,259 @@
 
       fbIdDisplay.textContent = ADMIN_FB_CONFIG.displayName;
       openFbLink.href = ADMIN_FB_CONFIG.url;
+
+      // PWA setup: dynamic manifest with Wish Craft 3D SVG logo + service worker for installability
+      function setupPwaManifestAndWorker() {
+        try {
+          const logoSvgEl = document.querySelector('.install-logo-box svg');
+          let iconDataUrl = '';
+          if (logoSvgEl) {
+            const serialized = new XMLSerializer().serializeToString(logoSvgEl);
+            iconDataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(serialized);
+          }
+
+          const manifestObj = {
+            name: 'Wish Crapt',
+            short_name: 'Wish Crapt',
+            start_url: window.location.pathname || './',
+            scope: './',
+            display: 'standalone',
+            background_color: '#e6eef8',
+            theme_color: '#e6eef8',
+            icons: iconDataUrl
+              ? [
+                  {
+                    src: iconDataUrl,
+                    sizes: '512x512',
+                    type: 'image/svg+xml',
+                    purpose: 'any maskable'
+                  }
+                ]
+              : []
+          };
+
+          const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+          const manifestUrl = URL.createObjectURL(manifestBlob);
+          const manifestLink = document.createElement('link');
+          manifestLink.rel = 'manifest';
+          manifestLink.href = manifestUrl;
+          document.head.appendChild(manifestLink);
+
+          if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
+            const swCode = `
+              self.addEventListener('install', (event) => {
+                self.skipWaiting();
+              });
+              self.addEventListener('activate', (event) => {
+                event.waitUntil(self.clients.claim());
+              });
+              self.addEventListener('fetch', (event) => {
+                if (event.request.method !== 'GET') return;
+                event.respondWith(
+                  fetch(event.request).catch(() => caches.match(event.request))
+                );
+              });
+            `;
+            const swBlob = new Blob([swCode], { type: 'application/javascript' });
+            const swUrl = URL.createObjectURL(swBlob);
+            navigator.serviceWorker.register(swUrl).catch((err) => {
+              console.error('Service worker registration failed:', err);
+            });
+          }
+        } catch (err) {
+          console.error('Failed to setup PWA manifest/worker:', err);
+        }
+      }
+
+      setupPwaManifestAndWorker();
+
+      // Detect whether app is already installed / running standalone vs Chrome browser
+      function isAppAlreadyInstalled() {
+        try {
+          if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) {
+            return true;
+          }
+          if (window.navigator && window.navigator.standalone === true) {
+            return true;
+          }
+        } catch (err) {
+          console.error('Failed to detect standalone mode:', err);
+        }
+        return false;
+      }
+
+      function isChromeBrowser() {
+        try {
+          const ua = navigator.userAgent || '';
+          const isChrome = /Chrome|CriOS/i.test(ua) && !/Edg|OPR|SamsungBrowser|YaBrowser|UCBrowser/i.test(ua);
+          return isChrome && !isAppAlreadyInstalled();
+        } catch (err) {
+          return false;
+        }
+      }
+
+      let deferredInstallPrompt = null;
+      let installAutoHideTimer = null;
+      let installBannerDismissedForSession = false;
+
+      function clearInstallAutoHideTimer() {
+        if (installAutoHideTimer !== null) {
+          window.clearTimeout(installAutoHideTimer);
+          installAutoHideTimer = null;
+        }
+      }
+
+      function hideInstallPopup(resetTransform = true) {
+        clearInstallAutoHideTimer();
+        if (!installPopupBanner) return;
+        installPopupBanner.classList.remove('visible');
+        installPopupBanner.classList.remove('swiping');
+        if (resetTransform) {
+          installPopupBanner.style.transform = '';
+          installPopupBanner.style.opacity = '';
+        }
+        window.setTimeout(() => {
+          if (!installPopupBanner.classList.contains('visible')) {
+            installPopupBanner.style.display = 'none';
+          }
+        }, 280);
+      }
+
+      function dismissInstallPopupByUserOrSwipe() {
+        installBannerDismissedForSession = true;
+        hideInstallPopup(true);
+      }
+
+      // Open the browser's default install popup whenever opened in Chrome (not already installed)
+      function triggerChromeDefaultInstallPopup() {
+        if (!isChromeBrowser()) return false;
+        if (deferredInstallPrompt && typeof deferredInstallPrompt.prompt === 'function') {
+          try {
+            const promptEvent = deferredInstallPrompt;
+            deferredInstallPrompt = null;
+            promptEvent.prompt();
+            promptEvent.userChoice
+              .then(() => {
+                hideInstallPopup(true);
+              })
+              .catch(() => {});
+            return true;
+          } catch (err) {
+            console.error('Failed to trigger native install prompt:', err);
+          }
+        }
+        return false;
+      }
+
+      function showInstallPopupWithAutoDismiss() {
+        if (!installPopupBanner || installBannerDismissedForSession || isAppAlreadyInstalled()) return;
+        clearInstallAutoHideTimer();
+        installPopupBanner.style.display = 'flex';
+        installPopupBanner.style.transform = '';
+        installPopupBanner.style.opacity = '';
+        requestAnimationFrame(() => {
+          installPopupBanner.classList.add('visible');
+        });
+        // Auto-dismiss after 10 seconds
+        installAutoHideTimer = window.setTimeout(() => {
+          hideInstallPopup(true);
+        }, 10000);
+      }
+
+      window.addEventListener('beforeinstallprompt', (event) => {
+        event.preventDefault();
+        deferredInstallPrompt = event;
+        if (isChromeBrowser() && !installBannerDismissedForSession) {
+          showInstallPopupWithAutoDismiss();
+          // Open Chrome's default install prompt when app opens in Chrome
+          window.setTimeout(() => {
+            if (!installBannerDismissedForSession) {
+              triggerChromeDefaultInstallPopup();
+            }
+          }, 350);
+        }
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        hideInstallPopup(true);
+        showToast('Wish Crapt installed');
+      });
+
+      // Swipe gesture (left, right, or down) to dismiss the install popup
+      let swipeStartX = 0;
+      let swipeStartY = 0;
+      let swipeDeltaX = 0;
+      let swipeDeltaY = 0;
+      let isTrackingSwipe = false;
+
+      if (installPopupBanner) {
+        installPopupBanner.addEventListener('touchstart', (e) => {
+          if (!e.touches || !e.touches.length) return;
+          swipeStartX = e.touches[0].clientX;
+          swipeStartY = e.touches[0].clientY;
+          swipeDeltaX = 0;
+          swipeDeltaY = 0;
+          isTrackingSwipe = true;
+          installPopupBanner.classList.add('swiping');
+        }, { passive: true });
+
+        installPopupBanner.addEventListener('touchmove', (e) => {
+          if (!isTrackingSwipe || !e.touches || !e.touches.length) return;
+          swipeDeltaX = e.touches[0].clientX - swipeStartX;
+          swipeDeltaY = Math.min(0, e.touches[0].clientY - swipeStartY);
+          const fadeRatio = Math.max(0.2, 1 - Math.min(1, Math.hypot(swipeDeltaX, swipeDeltaY) / 140));
+          installPopupBanner.style.transform = `translate3d(calc(-50% + ${swipeDeltaX}px), ${swipeDeltaY}px, 0)`;
+          installPopupBanner.style.opacity = String(fadeRatio);
+        }, { passive: true });
+
+        const endSwipeGesture = () => {
+          if (!isTrackingSwipe) return;
+          isTrackingSwipe = false;
+          installPopupBanner.classList.remove('swiping');
+          const shouldDismiss = Math.abs(swipeDeltaX) > 65 || Math.abs(swipeDeltaY) > 45;
+          if (shouldDismiss) {
+            dismissInstallPopupByUserOrSwipe();
+          } else {
+            installPopupBanner.style.transform = 'translateX(-50%) translateY(0)';
+            installPopupBanner.style.opacity = '1';
+          }
+        };
+
+        installPopupBanner.addEventListener('touchend', endSwipeGesture);
+        installPopupBanner.addEventListener('touchcancel', endSwipeGesture);
+      }
+
+      if (installDismissBtn) {
+        installDismissBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          dismissInstallPopupByUserOrSwipe();
+        });
+      }
+
+      if (installConfirmBtn) {
+        installConfirmBtn.addEventListener('click', async () => {
+          if (deferredInstallPrompt && typeof deferredInstallPrompt.prompt === 'function') {
+            try {
+              const promptEvent = deferredInstallPrompt;
+              deferredInstallPrompt = null;
+              promptEvent.prompt();
+              const choiceResult = await promptEvent.userChoice;
+              hideInstallPopup(true);
+              if (choiceResult && choiceResult.outcome === 'accepted') {
+                showToast('इंस्टॉलेशन शुरू हो गया');
+              }
+              return;
+            } catch (err) {
+              console.error('Install prompt error:', err);
+            }
+          }
+          if (installBannerSub) {
+            installBannerSub.textContent = 'Chrome मेन्यू (⋮) → Install app / Add to Home screen चुनें';
+          }
+          showToast('Chrome मेन्यू से Install app चुनें');
+        });
+      }
 
       function hasUserChangedNameOnce() {
         try {
@@ -1927,7 +2506,6 @@
         }
       }
 
-      // Build clean short shareable link: sirf zaroori card/name params bhejta hai
       // Build clean short shareable link: red circle wale ?w=... token format mein
       function buildShortShareUrl(state) {
         try {
@@ -2467,11 +3045,12 @@
             closeOverlay(adminPageOverlay);
           } else if (cardListOverlay.classList.contains('active')) {
             closeOverlay(cardListOverlay);
+          } else if (installPopupBanner && installPopupBanner.classList.contains('visible')) {
+            dismissInstallPopupByUserOrSwipe();
           }
         }
       });
 
-      // Fix: shareText mein duplicate URL nahi aur link compact hai
       // Fix: share karne par link do baar na aaye, sirf ek chhota ?w=... link jaye
       document.getElementById('shareWishBtn').addEventListener('click', async () => {
         const isEnglish = Boolean(currentState.isEnglishCard || currentState.activeCardId === 'card-4');
@@ -2500,6 +3079,16 @@
 
       applyStateToDOM(currentState);
       renderCards();
+
+      // Show swipeable install popup on Chrome browser open (auto-dismisses after 10s)
+      if (isChromeBrowser()) {
+        showInstallPopupWithAutoDismiss();
+        window.addEventListener('load', () => {
+          if (!installBannerDismissedForSession) {
+            triggerChromeDefaultInstallPopup();
+          }
+        }, { once: true });
+      }
 
       // Unified viewport & snow canvas sizing
       const snowCanvas = document.getElementById('snowfallCanvas');
