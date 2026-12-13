@@ -1698,6 +1698,20 @@
         if (typeof word !== 'string' || !word) return '';
         if (!/[A-Za-z]/.test(word)) return word;
 
+        // Common Hindi name/word mappings to prevent spelling mistakes like "कुमर" for "kumar"
+        const exactWordMap = {
+          kumar: 'कुमार',
+          kumari: 'कुमारी',
+          saroj: 'सरोज',
+          amit: 'अमित',
+          rahul: 'राहुल',
+          aman: 'अमन'
+        };
+        const lowerWord = word.toLowerCase();
+        if (Object.prototype.hasOwnProperty.call(exactWordMap, lowerWord)) {
+          return exactWordMap[lowerWord];
+        }
+
         const vowels = {
           a: 'अ', aa: 'आ', i: 'इ', ee: 'ई', ii: 'ई',
           u: 'उ', oo: 'ऊ', uu: 'ऊ', ai: 'ऐ', au: 'औ',
@@ -1769,6 +1783,7 @@
               result += matchedConsonant + matras[matchedMatraKey];
               i += matchedMatraKey.length;
             } else {
+              // Ensure "kumar" / "m + a + r" keeps "म" + "र" cleanly even if trailing 'a' is at end
               result += matchedConsonant;
             }
             atWordStart = false;
