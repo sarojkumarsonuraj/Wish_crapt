@@ -1465,7 +1465,7 @@
     </div>
   </div>
 
-  <!-- Popup Modal for Futurest Unset Cards -->
+  <!-- Popup Modal for Unset Futurest Cards -->
   <div id="unsetCardModal" class="nm-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="unsetModalTitle">
     <div class="nm-modal-sheet">
       <div class="nm-modal-header">
@@ -1483,6 +1483,8 @@
 
       const STORAGE_KEY = 'wishcraft_mobile_wish_state_v1';
       const SELECTED_CARD_KEY = 'wishcraft_selected_card_id_v1';
+      // Tracks whether the user has already changed/saved their name at least once
+      const NAME_CHANGED_KEY = 'wishcraft_name_changed_once_v1';
 
       const ADMIN_FB_CONFIG = {
         displayName: 'Saroj kumar',
@@ -1534,7 +1536,7 @@
           shareTitle: 'Happy Birthday Wish',
           wishPrefix: '',
           wishLine1: 'की तरफ से',
-          wishLine2: 'जन्मदिन की ',
+          wishLine2: 'जन्मदिन की',
           wishLine3: 'ढेर सारी शुभकामनाएं',
           subQuote: '✨ हर जन्मदिन आपके जीवन में नई खुशियां, अच्छी सेहत और ढेर सारी कामयाबी लाए ✨',
           isEnglishCard: false
@@ -1673,10 +1675,37 @@
 
       let lastFocusedTrigger = null;
       let activePhotoRequestToken = 0;
-      let shouldOpenCardListAfterNameSave = false;
+      // When true, saving the name popup automatically opens the card list afterward
+      let pendingCardListAfterNameChange = false;
 
       fbIdDisplay.textContent = ADMIN_FB_CONFIG.displayName;
       openFbLink.href = ADMIN_FB_CONFIG.url;
+
+      function hasUserChangedNameOnce() {
+        try {
+          if (localStorage.getItem(NAME_CHANGED_KEY) === '1') {
+            return true;
+          }
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.hasChangedName === true) {
+              return true;
+            }
+          }
+        } catch (err) {
+          console.error('Failed to check name change flag:', err);
+        }
+        return false;
+      }
+
+      function markNameAsChangedOnce() {
+        try {
+          localStorage.setItem(NAME_CHANGED_KEY, '1');
+        } catch (err) {
+          console.error('Failed to save name change flag:', err);
+        }
+      }
 
       function showToast(message) {
         try {
@@ -1699,6 +1728,7 @@
         if (typeof word !== 'string' || !word) return '';
         if (!/[A-Za-z]/.test(word)) return word;
 
+        // Common Hindi name/word mappings to prevent spelling mistakes like "कुमर" for "kumar"
         const exactWordMap = {
           kumar: 'कुमार',
           kumari: 'कुमारी',
@@ -1783,6 +1813,7 @@
               result += matchedConsonant + matras[matchedMatraKey];
               i += matchedMatraKey.length;
             } else {
+              // Ensure "kumar" / "m + a + r" keeps "म" + "र" cleanly even if trailing 'a' is at end
               result += matchedConsonant;
             }
             atWordStart = false;
@@ -1827,22 +1858,68 @@
         return input.replace(/[A-Za-z]+/g, (wordPart) => transliterateWordToHindi(wordPart));
       }
 
+      // Base64URL helper for compact link encoding
+      function encodeShortPayload(obj) {
+        const json = JSON.stringify(obj);
+        const bytes = new TextEncoder().encode(json);
+        let binary = '';
+        for (let i = 0; i < bytes.length; i++) {
+          binary += String.fromCharCode(bytes[i]);
+        }
+        return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      }
+
+      function decodeShortPayload(token) {
+        if (!token || typeof token !== 'string') return null;
+        let base64 = token.replace(/-/g, '+').replace(/_/g, '/');
+        while (base64.length % 4) {
+          base64 += '=';
+        }
+        const binary = atob(base64);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) {
+          bytes[i] = binary.charCodeAt(i);
+        }
+        const json = new TextDecoder().decode(bytes);
+        return JSON.parse(json);
+      }
+
+      // Short link decoder: supports ?n=... & ?c=..., compact ?w=..., and legacy keys
       function decodeUrlState() {
         try {
           const params = new URLSearchParams(window.location.search);
-          const hasCid = params.has('cid');
-          const hasName = params.has('n');
-          if (!hasCid && !hasName) return null;
+          const directName = params.get('n');
+          const directCard = params.get('c') || params.get('cid');
+          const wToken = params.get('w');
 
-          const requestedCardId = cleanString(params.get('cid'), DEFAULT_STATE.activeCardId);
+          let parsedObj = null;
+          if (wToken) {
+            const rawDecoded = decodeShortPayload(wToken);
+            if (rawDecoded && typeof rawDecoded === 'object') {
+              parsedObj = {
+                cid: rawDecoded.c ?? rawDecoded.cid,
+                n: rawDecoded.n
+              };
+            }
+          }
+
+          const hasDirect = directName !== null || directCard !== null;
+          if (!parsedObj && !hasDirect) return null;
+
+          const requestedCardId = cleanString(
+            directCard !== null ? directCard : (parsedObj && parsedObj.cid),
+            DEFAULT_STATE.activeCardId
+          );
           const validCard = DEFAULT_CARDS.find((c) => c.id === requestedCardId && c.isConfigured) || DEFAULT_CARDS[0];
           const cardPreset = CARD_PRESETS[validCard.id] || CARD_PRESETS['card-1'];
           const defaultName = cardPreset.isEnglishCard ? 'Saroj' : DEFAULT_STATE.senderName;
 
+          const rawName = directName !== null ? directName : (parsedObj && parsedObj.n);
+
           return {
             ...cardPreset,
             activeCardId: validCard.id,
-            senderName: cleanString(params.get('n'), defaultName)
+            senderName: cleanString(rawName, defaultName)
           };
         } catch (err) {
           console.error('Failed to decode URL state:', err);
@@ -1850,6 +1927,7 @@
         }
       }
 
+      // Build clean short shareable link: sirf zaroori card/name params bhejta hai
       function buildShortShareUrl(state) {
         try {
           const url = new URL(window.location.href);
@@ -1861,15 +1939,21 @@
           const defaultName = preset.isEnglishCard ? 'Saroj' : DEFAULT_STATE.senderName;
           const nameVal = (state.senderName || defaultName).trim();
 
-          if (cardId !== 'card-1') {
-            url.searchParams.set('cid', cardId);
+          // Default card aur default name par bilkul clean base URL
+          if (cardId === 'card-1' && nameVal === DEFAULT_STATE.senderName) {
+            return url.toString();
           }
-          if (nameVal && nameVal !== defaultName) {
+
+          if (cardId !== 'card-1') {
+            url.searchParams.set('c', cardId);
+          }
+          if (nameVal !== defaultName) {
             url.searchParams.set('n', nameVal);
           }
+
           return url.toString();
         } catch (err) {
-          console.error('Failed to build share URL:', err);
+          console.error('Failed to build short share URL:', err);
           return window.location.href;
         }
       }
@@ -1908,6 +1992,7 @@
         }
       }
 
+      // Fix: image load hone ke baad hi background show karo taaki flash na ho
       function syncActiveCardPhoto(state) {
         if (!selectedCardBgLayer) return;
         const token = ++activePhotoRequestToken;
@@ -2035,9 +2120,6 @@
       function closeOverlay(overlayEl) {
         if (!overlayEl) return;
         overlayEl.classList.remove('active');
-        if (overlayEl === nameEditModal) {
-          shouldOpenCardListAfterNameSave = false;
-        }
         if (lastFocusedTrigger && typeof lastFocusedTrigger.focus === 'function') {
           try {
             lastFocusedTrigger.focus();
@@ -2046,6 +2128,17 @@
           }
           lastFocusedTrigger = null;
         }
+      }
+
+      function openCardListView(triggerEl) {
+        renderCards(cardSearchInput.value);
+        openOverlay(cardListOverlay, triggerEl || openCardListBtn, null);
+      }
+
+      function openNameEditPopup(triggerEl, openCardListAfterSave) {
+        pendingCardListAfterNameChange = Boolean(openCardListAfterSave);
+        senderNameInput.value = currentState.senderName;
+        openOverlay(nameEditModal, triggerEl || document.getElementById('openNameEditBtn'), senderNameInput);
       }
 
       function openUnsetCardPopup(item, triggerEl) {
@@ -2238,11 +2331,13 @@
         return `https://m.me/${encodeURIComponent(cleanUser)}`;
       }
 
-      // CARDS LIST par click karne par pahle naam likhne ka popup khulega
+      // Open name-change popup first when clicking Cards List until the user saves their name once
       openCardListBtn.addEventListener('click', () => {
-        shouldOpenCardListAfterNameSave = true;
-        senderNameInput.value = currentState.senderName;
-        openOverlay(nameEditModal, openCardListBtn, senderNameInput);
+        if (!hasUserChangedNameOnce()) {
+          openNameEditPopup(openCardListBtn, true);
+          return;
+        }
+        openCardListView(openCardListBtn);
       });
 
       closeCardListBtn.addEventListener('click', () => {
@@ -2281,11 +2376,10 @@
       });
 
       document.getElementById('openNameEditBtn').addEventListener('click', () => {
-        shouldOpenCardListAfterNameSave = false;
-        senderNameInput.value = currentState.senderName;
-        openOverlay(nameEditModal, document.getElementById('openNameEditBtn'), senderNameInput);
+        openNameEditPopup(document.getElementById('openNameEditBtn'), false);
       });
 
+      // Fix: typing ke dauran empty input ko fallback se overwrite na karein
       senderNameInput.addEventListener('input', () => {
         try {
           const isEnglish = Boolean(currentState.isEnglishCard || currentState.activeCardId === 'card-4');
@@ -2314,11 +2408,11 @@
       });
 
       closeNameModalBtn.addEventListener('click', () => {
+        pendingCardListAfterNameChange = false;
         applyStateToDOM(currentState);
         closeOverlay(nameEditModal);
       });
 
-      // Naam save hone ke baad agar CARDS LIST se aaye hain to Card List open hogi
       nameEditForm.addEventListener('submit', (e) => {
         e.preventDefault();
         const isEnglish = Boolean(currentState.isEnglishCard || currentState.activeCardId === 'card-4');
@@ -2326,37 +2420,29 @@
           ? senderNameInput.value
           : transliterateNameToHindi(senderNameInput.value);
         const fallbackName = isEnglish ? 'Saroj' : DEFAULT_STATE.senderName;
-        const openCardListNow = shouldOpenCardListAfterNameSave;
-
         currentState = {
           ...currentState,
           senderName: cleanString(finalConverted, fallbackName)
         };
         saveState(currentState);
+        markNameAsChangedOnce();
         applyStateToDOM(currentState);
 
-        shouldOpenCardListAfterNameSave = false;
-        nameEditModal.classList.remove('active');
+        const shouldOpenCardList = pendingCardListAfterNameChange;
+        const triggerForCardList = lastFocusedTrigger || openCardListBtn;
+        pendingCardListAfterNameChange = false;
 
-        if (openCardListNow) {
-          renderCards(cardSearchInput.value);
-          cardListOverlay.classList.add('active');
-          showToast(isEnglish ? 'Name saved — Choose a card' : 'नाम सेव हो गया — अब कार्ड चुनें');
-        } else {
-          if (lastFocusedTrigger && typeof lastFocusedTrigger.focus === 'function') {
-            try {
-              lastFocusedTrigger.focus();
-            } catch (err) {
-              console.error('Failed to restore focus:', err);
-            }
-            lastFocusedTrigger = null;
-          }
-          showToast(isEnglish ? 'Name updated' : 'नाम अपडेट हो गया');
+        closeOverlay(nameEditModal);
+        showToast(isEnglish ? 'Name updated' : 'नाम अपडेट हो गया');
+
+        if (shouldOpenCardList) {
+          openCardListView(triggerForCardList);
         }
       });
 
       nameEditModal.addEventListener('click', (event) => {
         if (event.target === nameEditModal) {
+          pendingCardListAfterNameChange = false;
           applyStateToDOM(currentState);
           closeOverlay(nameEditModal);
         }
@@ -2374,6 +2460,7 @@
           if (unsetCardModal.classList.contains('active')) {
             closeUnsetCardPopup();
           } else if (nameEditModal.classList.contains('active')) {
+            pendingCardListAfterNameChange = false;
             applyStateToDOM(currentState);
             closeOverlay(nameEditModal);
           } else if (adminPageOverlay.classList.contains('active')) {
@@ -2384,6 +2471,7 @@
         }
       });
 
+      // Fix: shareText mein duplicate URL nahi aur link compact hai
       document.getElementById('shareWishBtn').addEventListener('click', async () => {
         const isEnglish = Boolean(currentState.isEnglishCard || currentState.activeCardId === 'card-4');
         const shareUrl = buildShortShareUrl(currentState);
