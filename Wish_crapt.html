@@ -24,9 +24,6 @@
       --top-buttons-mt: 108px;
       --heading-mt: 12px;
       --bottom-buttons-mb: 108px;
-
-      /* Default screen background photo (can be overridden by card bgPhoto) */
-      --screen-bg-photo: url("https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=1080&q=80");
     }
 
     * {
@@ -83,11 +80,10 @@
       inset: -12px;
       width: calc(100% + 24px);
       height: calc(100% + 24px);
-      background-image: var(--screen-bg-photo);
       background-size: cover;
       background-position: center center;
       background-repeat: no-repeat;
-      opacity: 1;
+      opacity: 0;
       filter: blur(3px);
       pointer-events: none;
       z-index: 1;
@@ -1555,7 +1551,7 @@
         }
       };
 
-      // Optional per-card background photo paths; left blank so missing files never trigger broken requests
+      // Optional per-card background photo paths
       const DEFAULT_CARDS = [
         {
           id: 'card-1',
@@ -1926,24 +1922,29 @@
         const photoPath = cardItem && typeof cardItem.bgPhoto === 'string' ? cardItem.bgPhoto.trim() : '';
 
         if (!photoPath) {
-          selectedCardBgLayer.style.backgroundImage = '';
-          selectedCardBgLayer.style.opacity = '1';
-          if (wishMainCard) wishMainCard.classList.add('has-bg-photo');
+          selectedCardBgLayer.style.opacity = '0';
+          selectedCardBgLayer.style.backgroundImage = 'none';
+          if (wishMainCard) wishMainCard.classList.remove('has-bg-photo');
           return;
         }
+
+        const encodedPath = photoPath.replace(/"/g, '%22');
+        selectedCardBgLayer.style.backgroundImage = `url("${encodedPath}")`;
+        selectedCardBgLayer.style.opacity = '1';
+        if (wishMainCard) wishMainCard.classList.add('has-bg-photo');
 
         const probe = new Image();
         probe.onload = () => {
           if (token !== activePhotoRequestToken) return;
-          selectedCardBgLayer.style.backgroundImage = `url("${photoPath.replace(/"/g, '%22')}")`;
+          selectedCardBgLayer.style.backgroundImage = `url("${encodedPath}")`;
           selectedCardBgLayer.style.opacity = '1';
           if (wishMainCard) wishMainCard.classList.add('has-bg-photo');
         };
         probe.onerror = () => {
           if (token !== activePhotoRequestToken) return;
-          selectedCardBgLayer.style.backgroundImage = '';
-          selectedCardBgLayer.style.opacity = '1';
-          if (wishMainCard) wishMainCard.classList.add('has-bg-photo');
+          selectedCardBgLayer.style.opacity = '0';
+          selectedCardBgLayer.style.backgroundImage = 'none';
+          if (wishMainCard) wishMainCard.classList.remove('has-bg-photo');
         };
         probe.src = photoPath;
       }
