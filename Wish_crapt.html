@@ -595,25 +595,6 @@
       cursor: pointer;
     }
 
-    .modal-helper-note {
-      margin: 0 0 12px 0;
-      padding: 10px 12px;
-      border-radius: 16px;
-      background: linear-gradient(155deg, rgba(226, 235, 247, 0.65) 0%, rgba(235, 242, 251, 0.82) 100%);
-      box-shadow:
-        inset 4px 4px 8px var(--nm-shadow-dark),
-        inset -4px -4px 8px var(--nm-shadow-light);
-      font-size: 12px;
-      font-weight: 700;
-      line-height: 1.5;
-      color: var(--accent-sky);
-      display: none;
-    }
-
-    .modal-helper-note.visible {
-      display: block;
-    }
-
     .modal-form {
       display: flex;
       flex-direction: column;
@@ -1454,7 +1435,7 @@
     </section>
   </div>
 
-  <!-- Quick Name Editor Modal (Also used as Name Gate before opening Card List) -->
+  <!-- Quick Name Editor Modal -->
   <div id="nameEditModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="nameModalTitle">
     <div class="modal-sheet">
       <div class="modal-header">
@@ -1463,10 +1444,6 @@
           बंद करें
         </button>
       </div>
-
-      <p id="nameGateHelperNote" class="modal-helper-note">
-        Card List देखने से पहले कृपया अपना नाम लिखें और सेव करें।
-      </p>
 
       <form id="nameEditForm" class="modal-form">
         <div>
@@ -1488,7 +1465,7 @@
     </div>
   </div>
 
-  <!-- Popup Modal for Unset Futurest Cards -->
+  <!-- Popup Modal for Futurest Unset Cards -->
   <div id="unsetCardModal" class="nm-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="unsetModalTitle">
     <div class="nm-modal-sheet">
       <div class="nm-modal-header">
@@ -1660,7 +1637,6 @@
       const shareBtnLabel = document.getElementById('shareBtnLabel');
       const nameModalTitle = document.getElementById('nameModalTitle');
       const closeNameModalBtn = document.getElementById('closeNameModalBtn');
-      const nameGateHelperNote = document.getElementById('nameGateHelperNote');
       const senderNameLabel = document.getElementById('senderNameLabel');
       const saveNameSubmitBtn = document.getElementById('saveNameSubmitBtn');
       const selectedCardBgLayer = document.getElementById('selectedCardBgLayer');
@@ -1697,9 +1673,7 @@
 
       let lastFocusedTrigger = null;
       let activePhotoRequestToken = 0;
-      // Jab user CARD LIST par click karta hai to pehle name popup dikhaya jata hai;
-      // name save karne ke baad openCardListAfterNameSave true set hota hai taaki Card List turant khul jaye.
-      let openCardListAfterNameSave = false;
+      let shouldOpenCardListAfterNameSave = false;
 
       fbIdDisplay.textContent = ADMIN_FB_CONFIG.displayName;
       openFbLink.href = ADMIN_FB_CONFIG.url;
@@ -1725,7 +1699,6 @@
         if (typeof word !== 'string' || !word) return '';
         if (!/[A-Za-z]/.test(word)) return word;
 
-        // Common Hindi name/word mappings to prevent spelling mistakes like "कुमर" for "kumar"
         const exactWordMap = {
           kumar: 'कुमार',
           kumari: 'कुमारी',
@@ -1854,91 +1827,22 @@
         return input.replace(/[A-Za-z]+/g, (wordPart) => transliterateWordToHindi(wordPart));
       }
 
-      // Base64URL helper for compact link encoding
-      function encodeShortPayload(obj) {
-        const json = JSON.stringify(obj);
-        const bytes = new TextEncoder().encode(json);
-        let binary = '';
-        for (let i = 0; i < bytes.length; i++) {
-          binary += String.fromCharCode(bytes[i]);
-        }
-        return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-      }
-
-      function decodeShortPayload(token) {
-        if (!token || typeof token !== 'string') return null;
-        let base64 = token.replace(/-/g, '+').replace(/_/g, '/');
-        while (base64.length % 4) {
-          base64 += '=';
-        }
-        const binary = atob(base64);
-        const bytes = new Uint8Array(binary.length);
-        for (let i = 0; i < binary.length; i++) {
-          bytes[i] = binary.charCodeAt(i);
-        }
-        const json = new TextDecoder().decode(bytes);
-        return JSON.parse(json);
-      }
-
-      const CARD_SHORT_CODES = {
-        'card-1': '1',
-        'card-2': '2',
-        'card-3': '3',
-        'card-4': '4'
-      };
-
-      const SHORT_CODE_TO_CARD = {
-        '1': 'card-1',
-        '2': 'card-2',
-        '3': 'card-3',
-        '4': 'card-4',
-        'card-1': 'card-1',
-        'card-2': 'card-2',
-        'card-3': 'card-3',
-        'card-4': 'card-4'
-      };
-
-      function resolveCardIdFromShortCode(rawCode) {
-        const cleaned = cleanString(rawCode, DEFAULT_STATE.activeCardId);
-        const mappedId = SHORT_CODE_TO_CARD[cleaned] || cleaned;
-        const validCard = DEFAULT_CARDS.find((c) => c.id === mappedId && c.isConfigured);
-        return validCard ? validCard.id : DEFAULT_STATE.activeCardId;
-      }
-
-      // Short link decoder: supports compact ?w=... (with numeric card code) and legacy short keys
       function decodeUrlState() {
         try {
           const params = new URLSearchParams(window.location.search);
-          const wToken = params.get('w');
+          const hasCid = params.has('cid');
+          const hasName = params.has('n');
+          if (!hasCid && !hasName) return null;
 
-          let parsedObj = null;
-          if (wToken) {
-            const rawDecoded = decodeShortPayload(wToken);
-            if (rawDecoded && typeof rawDecoded === 'object') {
-              parsedObj = {
-                cid: rawDecoded.c ?? rawDecoded.cid,
-                n: rawDecoded.n
-              };
-            }
-          }
-
-          const hasLegacy = params.has('cid') || params.has('n') || params.has('c');
-          if (!parsedObj && !hasLegacy) return null;
-
-          const requestedCardId = resolveCardIdFromShortCode(
-            parsedObj && parsedObj.cid !== undefined
-              ? parsedObj.cid
-              : (params.get('cid') ?? params.get('c'))
-          );
-          const cardPreset = CARD_PRESETS[requestedCardId] || CARD_PRESETS['card-1'];
+          const requestedCardId = cleanString(params.get('cid'), DEFAULT_STATE.activeCardId);
+          const validCard = DEFAULT_CARDS.find((c) => c.id === requestedCardId && c.isConfigured) || DEFAULT_CARDS[0];
+          const cardPreset = CARD_PRESETS[validCard.id] || CARD_PRESETS['card-1'];
           const defaultName = cardPreset.isEnglishCard ? 'Saroj' : DEFAULT_STATE.senderName;
-
-          const rawName = parsedObj && parsedObj.n !== undefined ? parsedObj.n : params.get('n');
 
           return {
             ...cardPreset,
-            activeCardId: requestedCardId,
-            senderName: cleanString(rawName, defaultName)
+            activeCardId: validCard.id,
+            senderName: cleanString(params.get('n'), defaultName)
           };
         } catch (err) {
           console.error('Failed to decode URL state:', err);
@@ -1946,7 +1850,6 @@
         }
       }
 
-      // Build compact shareable link: numeric card code aur sender name encode hota hai
       function buildShortShareUrl(state) {
         try {
           const url = new URL(window.location.href);
@@ -1958,19 +1861,15 @@
           const defaultName = preset.isEnglishCard ? 'Saroj' : DEFAULT_STATE.senderName;
           const nameVal = (state.senderName || defaultName).trim();
 
-          if (cardId === 'card-1' && nameVal === DEFAULT_STATE.senderName) {
-            return url.toString();
+          if (cardId !== 'card-1') {
+            url.searchParams.set('cid', cardId);
           }
-
-          const shortCardCode = CARD_SHORT_CODES[cardId] || cardId;
-          const payload = encodeShortPayload({
-            c: shortCardCode,
-            n: nameVal
-          });
-          url.searchParams.set('w', payload);
+          if (nameVal && nameVal !== defaultName) {
+            url.searchParams.set('n', nameVal);
+          }
           return url.toString();
         } catch (err) {
-          console.error('Failed to build short share URL:', err);
+          console.error('Failed to build share URL:', err);
           return window.location.href;
         }
       }
@@ -2068,14 +1967,11 @@
 
         if (editNameBtnLabel) editNameBtnLabel.textContent = isEnglish ? 'Edit Name' : 'नाम बदलें';
         if (shareBtnLabel) shareBtnLabel.textContent = isEnglish ? 'Share Card' : 'शेयर करें';
+        if (nameModalTitle) nameModalTitle.textContent = isEnglish ? 'Edit Your Name' : 'नाम बदलें';
         if (closeNameModalBtn) closeNameModalBtn.textContent = isEnglish ? 'Close' : 'बंद करें';
         if (senderNameLabel) senderNameLabel.textContent = isEnglish ? 'Your Name (in English)' : 'आपका नाम (हिंदी में लिखें)';
         if (senderNameInput) senderNameInput.placeholder = isEnglish ? 'e.g. Saroj' : 'जैसे: सरोज कुमार';
-
-        if (!openCardListAfterNameSave) {
-          if (nameModalTitle) nameModalTitle.textContent = isEnglish ? 'Edit Your Name' : 'नाम बदलें';
-          if (saveNameSubmitBtn) saveNameSubmitBtn.textContent = isEnglish ? 'Save Name' : 'नाम सेव करें';
-        }
+        if (saveNameSubmitBtn) saveNameSubmitBtn.textContent = isEnglish ? 'Save Name' : 'नाम सेव करें';
 
         syncCardParticles(state.activeCardId === 'card-4');
         syncActiveCardPhoto(state);
@@ -2136,10 +2032,13 @@
         }
       }
 
-      function closeOverlay(overlayEl, restoreFocus = true) {
+      function closeOverlay(overlayEl) {
         if (!overlayEl) return;
         overlayEl.classList.remove('active');
-        if (restoreFocus && lastFocusedTrigger && typeof lastFocusedTrigger.focus === 'function') {
+        if (overlayEl === nameEditModal) {
+          shouldOpenCardListAfterNameSave = false;
+        }
+        if (lastFocusedTrigger && typeof lastFocusedTrigger.focus === 'function') {
           try {
             lastFocusedTrigger.focus();
           } catch (err) {
@@ -2147,41 +2046,6 @@
           }
           lastFocusedTrigger = null;
         }
-      }
-
-      function openNameModal({ forCardList = false, triggerEl = null } = {}) {
-        const isEnglish = Boolean(currentState.isEnglishCard || currentState.activeCardId === 'card-4');
-        openCardListAfterNameSave = Boolean(forCardList);
-
-        senderNameInput.value = currentState.senderName || '';
-
-        if (openCardListAfterNameSave) {
-          nameModalTitle.textContent = isEnglish ? 'Enter Your Name First' : 'पहले अपना नाम लिखें';
-          nameGateHelperNote.textContent = isEnglish
-            ? 'Please enter and save your name to open the Cards List.'
-            : 'Card List खोलने से पहले कृपया अपना नाम लिखें और सेव करें।';
-          nameGateHelperNote.classList.add('visible');
-          saveNameSubmitBtn.textContent = isEnglish ? 'Save & Open Cards List' : 'नाम सेव करें और Card List खोलें';
-        } else {
-          nameModalTitle.textContent = isEnglish ? 'Edit Your Name' : 'नाम बदलें';
-          nameGateHelperNote.textContent = '';
-          nameGateHelperNote.classList.remove('visible');
-          saveNameSubmitBtn.textContent = isEnglish ? 'Save Name' : 'नाम सेव करें';
-        }
-
-        openOverlay(nameEditModal, triggerEl, senderNameInput);
-      }
-
-      function cancelNameModal() {
-        openCardListAfterNameSave = false;
-        nameGateHelperNote.classList.remove('visible');
-        applyStateToDOM(currentState);
-        closeOverlay(nameEditModal, true);
-      }
-
-      function openCardListOverlay(triggerEl = openCardListBtn) {
-        renderCards(cardSearchInput.value);
-        openOverlay(cardListOverlay, triggerEl, null);
       }
 
       function openUnsetCardPopup(item, triggerEl) {
@@ -2374,9 +2238,11 @@
         return `https://m.me/${encodeURIComponent(cleanUser)}`;
       }
 
-      // Pehle name popup dikhayein; naam save hone ke baad hi Card List open hoga
+      // CARDS LIST par click karne par pahle naam likhne ka popup khulega
       openCardListBtn.addEventListener('click', () => {
-        openNameModal({ forCardList: true, triggerEl: openCardListBtn });
+        shouldOpenCardListAfterNameSave = true;
+        senderNameInput.value = currentState.senderName;
+        openOverlay(nameEditModal, openCardListBtn, senderNameInput);
       });
 
       closeCardListBtn.addEventListener('click', () => {
@@ -2415,7 +2281,9 @@
       });
 
       document.getElementById('openNameEditBtn').addEventListener('click', () => {
-        openNameModal({ forCardList: false, triggerEl: document.getElementById('openNameEditBtn') });
+        shouldOpenCardListAfterNameSave = false;
+        senderNameInput.value = currentState.senderName;
+        openOverlay(nameEditModal, document.getElementById('openNameEditBtn'), senderNameInput);
       });
 
       senderNameInput.addEventListener('input', () => {
@@ -2446,23 +2314,20 @@
       });
 
       closeNameModalBtn.addEventListener('click', () => {
-        cancelNameModal();
+        applyStateToDOM(currentState);
+        closeOverlay(nameEditModal);
       });
 
+      // Naam save hone ke baad agar CARDS LIST se aaye hain to Card List open hogi
       nameEditForm.addEventListener('submit', (e) => {
         e.preventDefault();
-        const trimmedRaw = senderNameInput.value.trim();
-        if (!trimmedRaw) {
-          focusAndSelectInput(senderNameInput);
-          showToast('कृपया पहले अपना नाम लिखें');
-          return;
-        }
-
         const isEnglish = Boolean(currentState.isEnglishCard || currentState.activeCardId === 'card-4');
         const finalConverted = isEnglish
           ? senderNameInput.value
           : transliterateNameToHindi(senderNameInput.value);
         const fallbackName = isEnglish ? 'Saroj' : DEFAULT_STATE.senderName;
+        const openCardListNow = shouldOpenCardListAfterNameSave;
+
         currentState = {
           ...currentState,
           senderName: cleanString(finalConverted, fallbackName)
@@ -2470,23 +2335,30 @@
         saveState(currentState);
         applyStateToDOM(currentState);
 
-        const shouldOpenCardList = openCardListAfterNameSave;
-        openCardListAfterNameSave = false;
-        nameGateHelperNote.classList.remove('visible');
+        shouldOpenCardListAfterNameSave = false;
+        nameEditModal.classList.remove('active');
 
-        closeOverlay(nameEditModal, !shouldOpenCardList);
-
-        if (shouldOpenCardList) {
-          showToast(isEnglish ? 'Name saved — opening Cards List' : 'नाम सेव हो गया — Card List खुल रही है');
-          openCardListOverlay(openCardListBtn);
+        if (openCardListNow) {
+          renderCards(cardSearchInput.value);
+          cardListOverlay.classList.add('active');
+          showToast(isEnglish ? 'Name saved — Choose a card' : 'नाम सेव हो गया — अब कार्ड चुनें');
         } else {
+          if (lastFocusedTrigger && typeof lastFocusedTrigger.focus === 'function') {
+            try {
+              lastFocusedTrigger.focus();
+            } catch (err) {
+              console.error('Failed to restore focus:', err);
+            }
+            lastFocusedTrigger = null;
+          }
           showToast(isEnglish ? 'Name updated' : 'नाम अपडेट हो गया');
         }
       });
 
       nameEditModal.addEventListener('click', (event) => {
         if (event.target === nameEditModal) {
-          cancelNameModal();
+          applyStateToDOM(currentState);
+          closeOverlay(nameEditModal);
         }
       });
 
@@ -2502,7 +2374,8 @@
           if (unsetCardModal.classList.contains('active')) {
             closeUnsetCardPopup();
           } else if (nameEditModal.classList.contains('active')) {
-            cancelNameModal();
+            applyStateToDOM(currentState);
+            closeOverlay(nameEditModal);
           } else if (adminPageOverlay.classList.contains('active')) {
             closeOverlay(adminPageOverlay);
           } else if (cardListOverlay.classList.contains('active')) {
