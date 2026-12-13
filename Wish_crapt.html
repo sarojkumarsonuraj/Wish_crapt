@@ -1884,7 +1884,7 @@
         return JSON.parse(json);
       }
 
-      // Short link decoder: supports ?n=... & ?c=..., compact ?w=..., and legacy keys
+      // Short link decoder: supports ?w=... token, ?n=... & ?c=..., and legacy keys
       function decodeUrlState() {
         try {
           const params = new URLSearchParams(window.location.search);
@@ -2479,6 +2479,7 @@
         try {
           if (navigator.share) {
             await navigator.share({
+              text: shareUrl,
               url: shareUrl
             });
             showToast(isEnglish ? 'Link shared' : 'लिंक शेयर हो गया');
