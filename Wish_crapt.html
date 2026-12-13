@@ -1928,6 +1928,7 @@
       }
 
       // Build clean short shareable link: sirf zaroori card/name params bhejta hai
+      // Build clean short shareable link: red circle wale ?w=... token format mein
       function buildShortShareUrl(state) {
         try {
           const url = new URL(window.location.href);
@@ -1944,12 +1945,11 @@
             return url.toString();
           }
 
-          if (cardId !== 'card-1') {
-            url.searchParams.set('c', cardId);
-          }
-          if (nameVal !== defaultName) {
-            url.searchParams.set('n', nameVal);
-          }
+          const payload = encodeShortPayload({
+            c: cardId,
+            n: nameVal
+          });
+          url.searchParams.set('w', payload);
 
           return url.toString();
         } catch (err) {
@@ -2472,6 +2472,7 @@
       });
 
       // Fix: shareText mein duplicate URL nahi aur link compact hai
+      // Fix: share karne par link do baar na aaye, sirf ek chhota ?w=... link jaye
       document.getElementById('shareWishBtn').addEventListener('click', async () => {
         const isEnglish = Boolean(currentState.isEnglishCard || currentState.activeCardId === 'card-4');
         const shareUrl = buildShortShareUrl(currentState);
@@ -2479,7 +2480,6 @@
         try {
           if (navigator.share) {
             await navigator.share({
-              text: shareUrl,
               url: shareUrl
             });
             showToast(isEnglish ? 'Link shared' : 'लिंक शेयर हो गया');
