@@ -5,6 +5,9 @@
   <!-- Accessibility aur mobile zoom ke liye user-scalable=no hata diya gaya hai -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#e6eef8" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Wish Crapt" />
   <title>Wish Crapt</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -1612,7 +1615,7 @@
     </div>
   </div>
 
-  <!-- Swipeable Install Popup with Wish Craft 3D Logo -->
+  <!-- Swipeable Install Popup with Wish Crapt 3D Logo -->
   <div id="installPopupBanner" role="region" aria-label="Install Wish Crapt App">
     <div class="install-banner-left">
       <div class="install-logo-box" aria-hidden="true">
@@ -1788,7 +1791,7 @@
         </svg>
       </div>
       <div class="install-banner-text">
-        <p class="install-banner-title">Wish Crapt App</p>
+        <p class="install-banner-title">Wish Crapt</p>
       </div>
     </div>
 
@@ -1804,7 +1807,6 @@
 
       const STORAGE_KEY = 'wishcraft_mobile_wish_state_v1';
       const SELECTED_CARD_KEY = 'wishcraft_selected_card_id_v1';
-      // Tracks whether the user has already changed/saved their name at least once
       const NAME_CHANGED_KEY = 'wishcraft_name_changed_once_v1';
 
       const ADMIN_FB_CONFIG = {
@@ -1991,7 +1993,6 @@
       const okUnsetModalBtn = document.getElementById('okUnsetModalBtn');
 
       const installPopupBanner = document.getElementById('installPopupBanner');
-      const installBannerSub = document.getElementById('installBannerSub');
       const installConfirmBtn = document.getElementById('installConfirmBtn');
       const installDismissBtn = document.getElementById('installDismissBtn');
 
@@ -2001,51 +2002,135 @@
 
       let lastFocusedTrigger = null;
       let activePhotoRequestToken = 0;
-      // When true, saving the name popup automatically opens the card list afterward
       let pendingCardListAfterNameChange = false;
 
       fbIdDisplay.textContent = ADMIN_FB_CONFIG.displayName;
       openFbLink.href = ADMIN_FB_CONFIG.url;
 
-      // PWA setup: dynamic manifest with Wish Craft 3D SVG logo + service worker for installability
-      function setupPwaManifestAndWorker() {
+      // Render 3D SVG Logo to PNG Data URLs (192x192 & 512x512) for WebAPK install metadata
+      function renderLogoSvgToPngDataUrl(svgEl, size) {
+        return new Promise((resolve) => {
+          try {
+            if (!svgEl) {
+              resolve('');
+              return;
+            }
+            const clonedSvg = svgEl.cloneNode(true);
+            clonedSvg.setAttribute('width', String(size));
+            clonedSvg.setAttribute('height', String(size));
+            const serialized = new XMLSerializer().serializeToString(clonedSvg);
+            const svgDataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(serialized);
+
+            const img = new Image();
+            img.onload = () => {
+              try {
+                const canvas = document.createElement('canvas');
+                canvas.width = size;
+                canvas.height = size;
+                const ctx = canvas.getContext('2d');
+                if (!ctx) {
+                  resolve('');
+                  return;
+                }
+                ctx.clearRect(0, 0, size, size);
+                ctx.drawImage(img, 0, 0, size, size);
+                resolve(canvas.toDataURL('image/png'));
+              } catch (e) {
+                resolve('');
+              }
+            };
+            img.onerror = () => resolve('');
+            img.src = svgDataUrl;
+          } catch (err) {
+            resolve('');
+          }
+        });
+      }
+
+      // PWA setup: manifest with PNG icons + service worker for installability
+      async function setupPwaManifestAndWorker() {
         try {
           const logoSvgEl = document.querySelector('.install-logo-box svg');
-          let iconDataUrl = '';
-          if (logoSvgEl) {
-            const serialized = new XMLSerializer().serializeToString(logoSvgEl);
-            iconDataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(serialized);
+          const [png192, png512] = await Promise.all([
+            renderLogoSvgToPngDataUrl(logoSvgEl, 192),
+            renderLogoSvgToPngDataUrl(logoSvgEl, 512)
+          ]);
+
+          if (png192) {
+            const appleTouchLink = document.createElement('link');
+            appleTouchLink.rel = 'apple-touch-icon';
+            appleTouchLink.href = png192;
+            document.head.appendChild(appleTouchLink);
+
+            const faviconLink = document.createElement('link');
+            faviconLink.rel = 'icon';
+            faviconLink.type = 'image/png';
+            faviconLink.href = png192;
+            document.head.appendChild(faviconLink);
+          }
+
+          const baseUrl = new URL('./', window.location.href).href;
+          const startUrl = new URL(window.location.pathname || './', window.location.origin).href;
+
+          const iconsList = [];
+          if (png192) {
+            iconsList.push({
+              src: png192,
+              sizes: '192x192',
+              type: 'image/png',
+              purpose: 'any'
+            });
+            iconsList.push({
+              src: png192,
+              sizes: '192x192',
+              type: 'image/png',
+              purpose: 'maskable'
+            });
+          }
+          if (png512) {
+            iconsList.push({
+              src: png512,
+              sizes: '512x512',
+              type: 'image/png',
+              purpose: 'any'
+            });
+            iconsList.push({
+              src: png512,
+              sizes: '512x512',
+              type: 'image/png',
+              purpose: 'maskable'
+            });
           }
 
           const manifestObj = {
+            id: startUrl,
             name: 'Wish Crapt',
             short_name: 'Wish Crapt',
-            start_url: window.location.pathname || './',
-            scope: './',
+            description: 'Create and share personalized greeting cards with Wish Crapt',
+            start_url: startUrl,
+            scope: baseUrl,
             display: 'standalone',
+            orientation: 'portrait',
             background_color: '#e6eef8',
             theme_color: '#e6eef8',
-            icons: iconDataUrl
-              ? [
-                  {
-                    src: iconDataUrl,
-                    sizes: '512x512',
-                    type: 'image/svg+xml',
-                    purpose: 'any maskable'
-                  }
-                ]
-              : []
+            icons: iconsList
           };
 
-          const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
-          const manifestUrl = URL.createObjectURL(manifestBlob);
+          const manifestJson = JSON.stringify(manifestObj);
+          const manifestDataUrl = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(manifestJson);
+
+          const existingManifest = document.querySelector('link[rel="manifest"]');
+          if (existingManifest) {
+            existingManifest.remove();
+          }
           const manifestLink = document.createElement('link');
           manifestLink.rel = 'manifest';
-          manifestLink.href = manifestUrl;
+          manifestLink.href = manifestDataUrl;
           document.head.appendChild(manifestLink);
 
           if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
             const swCode = `
+              const CACHE_NAME = 'wish-crapt-v1';
               self.addEventListener('install', (event) => {
                 self.skipWaiting();
               });
@@ -2055,15 +2140,21 @@
               self.addEventListener('fetch', (event) => {
                 if (event.request.method !== 'GET') return;
                 event.respondWith(
-                  fetch(event.request).catch(() => caches.match(event.request))
+                  fetch(event.request)
+                    .then((response) => {
+                      if (response && response.status === 200 && response.type === 'basic') {
+                        const copy = response.clone();
+                        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});
+                      }
+                      return response;
+                    })
+                    .catch(() => caches.match(event.request))
                 );
               });
             `;
             const swBlob = new Blob([swCode], { type: 'application/javascript' });
             const swUrl = URL.createObjectURL(swBlob);
-            navigator.serviceWorker.register(swUrl).catch((err) => {
-              console.error('Service worker registration failed:', err);
-            });
+            navigator.serviceWorker.register(swUrl).catch(() => {});
           }
         } catch (err) {
           console.error('Failed to setup PWA manifest/worker:', err);
@@ -2072,7 +2163,6 @@
 
       setupPwaManifestAndWorker();
 
-      // Detect whether app is already installed / running standalone vs Chrome browser
       function isAppAlreadyInstalled() {
         try {
           if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) {
@@ -2087,19 +2177,10 @@
         return false;
       }
 
-      function isChromeBrowser() {
-        try {
-          const ua = navigator.userAgent || '';
-          const isChrome = /Chrome|CriOS/i.test(ua) && !/Edg|OPR|SamsungBrowser|YaBrowser|UCBrowser/i.test(ua);
-          return isChrome && !isAppAlreadyInstalled();
-        } catch (err) {
-          return false;
-        }
-      }
-
       let deferredInstallPrompt = null;
       let installAutoHideTimer = null;
       let installBannerDismissedForSession = false;
+      let installRequestedByUser = false;
 
       function clearInstallAutoHideTimer() {
         if (installAutoHideTimer !== null) {
@@ -2126,28 +2207,26 @@
 
       function dismissInstallPopupByUserOrSwipe() {
         installBannerDismissedForSession = true;
+        installRequestedByUser = false;
         hideInstallPopup(true);
       }
 
-      // Open the browser's default install popup whenever opened in Chrome (not already installed)
-      function triggerChromeDefaultInstallPopup() {
-        if (!isChromeBrowser()) return false;
-        if (deferredInstallPrompt && typeof deferredInstallPrompt.prompt === 'function') {
-          try {
-            const promptEvent = deferredInstallPrompt;
-            deferredInstallPrompt = null;
-            promptEvent.prompt();
-            promptEvent.userChoice
-              .then(() => {
-                hideInstallPopup(true);
-              })
-              .catch(() => {});
-            return true;
-          } catch (err) {
-            console.error('Failed to trigger native install prompt:', err);
+      async function triggerDirectInstallPrompt(promptEvent) {
+        if (!promptEvent || typeof promptEvent.prompt !== 'function') return false;
+        try {
+          deferredInstallPrompt = null;
+          installRequestedByUser = false;
+          await promptEvent.prompt();
+          const choiceResult = await promptEvent.userChoice;
+          hideInstallPopup(true);
+          if (choiceResult && choiceResult.outcome === 'accepted') {
+            showToast('Wish Crapt install हो रहा है...');
           }
+          return true;
+        } catch (err) {
+          console.error('Direct install prompt error:', err);
+          return false;
         }
-        return false;
       }
 
       function showInstallPopupWithAutoDismiss() {
@@ -2159,33 +2238,36 @@
         requestAnimationFrame(() => {
           installPopupBanner.classList.add('visible');
         });
-        // Auto-dismiss after 10 seconds
         installAutoHideTimer = window.setTimeout(() => {
           hideInstallPopup(true);
         }, 10000);
       }
 
+      // Show top install popup on initial app open for 10s when not already installed
+      if (!isAppAlreadyInstalled()) {
+        showInstallPopupWithAutoDismiss();
+      }
+
       window.addEventListener('beforeinstallprompt', (event) => {
         event.preventDefault();
         deferredInstallPrompt = event;
-        if (isChromeBrowser() && !installBannerDismissedForSession) {
+        if (installRequestedByUser) {
+          triggerDirectInstallPrompt(event);
+          return;
+        }
+        if (!installBannerDismissedForSession && !isAppAlreadyInstalled()) {
           showInstallPopupWithAutoDismiss();
-          // Open Chrome's default install prompt when app opens in Chrome
-          window.setTimeout(() => {
-            if (!installBannerDismissedForSession) {
-              triggerChromeDefaultInstallPopup();
-            }
-          }, 350);
         }
       });
 
       window.addEventListener('appinstalled', () => {
         deferredInstallPrompt = null;
+        installRequestedByUser = false;
         hideInstallPopup(true);
-        showToast('Wish Crapt installed');
+        showToast('Wish Crapt installed!');
       });
 
-      // Swipe gesture (left, right, or down) to dismiss the install popup
+      // Swipe gesture to dismiss install popup
       let swipeStartX = 0;
       let swipeStartY = 0;
       let swipeDeltaX = 0;
@@ -2236,27 +2318,14 @@
         });
       }
 
+      // Clicking Install triggers direct install immediately without browser menu text instructions
       if (installConfirmBtn) {
         installConfirmBtn.addEventListener('click', async () => {
+          clearInstallAutoHideTimer();
+          installRequestedByUser = true;
           if (deferredInstallPrompt && typeof deferredInstallPrompt.prompt === 'function') {
-            try {
-              const promptEvent = deferredInstallPrompt;
-              deferredInstallPrompt = null;
-              promptEvent.prompt();
-              const choiceResult = await promptEvent.userChoice;
-              hideInstallPopup(true);
-              if (choiceResult && choiceResult.outcome === 'accepted') {
-                showToast('इंस्टॉलेशन शुरू हो गया');
-              }
-              return;
-            } catch (err) {
-              console.error('Install prompt error:', err);
-            }
+            await triggerDirectInstallPrompt(deferredInstallPrompt);
           }
-          if (installBannerSub) {
-            installBannerSub.textContent = 'Chrome मेन्यू (⋮) → Install app / Add to Home screen चुनें';
-          }
-          showToast('Chrome मेन्यू से Install app चुनें');
         });
       }
 
@@ -2307,7 +2376,6 @@
         if (typeof word !== 'string' || !word) return '';
         if (!/[A-Za-z]/.test(word)) return word;
 
-        // Common Hindi name/word mappings to prevent spelling mistakes like "कुमर" for "kumar"
         const exactWordMap = {
           kumar: 'कुमार',
           kumari: 'कुमारी',
@@ -2392,7 +2460,6 @@
               result += matchedConsonant + matras[matchedMatraKey];
               i += matchedMatraKey.length;
             } else {
-              // Ensure "kumar" / "m + a + r" keeps "म" + "र" cleanly even if trailing 'a' is at end
               result += matchedConsonant;
             }
             atWordStart = false;
@@ -2437,7 +2504,6 @@
         return input.replace(/[A-Za-z]+/g, (wordPart) => transliterateWordToHindi(wordPart));
       }
 
-      // Base64URL helper for compact link encoding
       function encodeShortPayload(obj) {
         const json = JSON.stringify(obj);
         const bytes = new TextEncoder().encode(json);
@@ -2463,7 +2529,6 @@
         return JSON.parse(json);
       }
 
-      // Short link decoder: supports ?w=... token, ?n=... & ?c=..., and legacy keys
       function decodeUrlState() {
         try {
           const params = new URLSearchParams(window.location.search);
@@ -2506,7 +2571,6 @@
         }
       }
 
-      // Build clean short shareable link: red circle wale ?w=... token format mein
       function buildShortShareUrl(state) {
         try {
           const url = new URL(window.location.href);
@@ -2518,7 +2582,6 @@
           const defaultName = preset.isEnglishCard ? 'Saroj' : DEFAULT_STATE.senderName;
           const nameVal = (state.senderName || defaultName).trim();
 
-          // Default card aur default name par bilkul clean base URL
           if (cardId === 'card-1' && nameVal === DEFAULT_STATE.senderName) {
             return url.toString();
           }
@@ -2570,7 +2633,6 @@
         }
       }
 
-      // Fix: image load hone ke baad hi background show karo taaki flash na ho
       function syncActiveCardPhoto(state) {
         if (!selectedCardBgLayer) return;
         const token = ++activePhotoRequestToken;
@@ -2909,7 +2971,6 @@
         return `https://m.me/${encodeURIComponent(cleanUser)}`;
       }
 
-      // Open name-change popup first when clicking Cards List until the user saves their name once
       openCardListBtn.addEventListener('click', () => {
         if (!hasUserChangedNameOnce()) {
           openNameEditPopup(openCardListBtn, true);
@@ -2957,7 +3018,6 @@
         openNameEditPopup(document.getElementById('openNameEditBtn'), false);
       });
 
-      // Fix: typing ke dauran empty input ko fallback se overwrite na karein
       senderNameInput.addEventListener('input', () => {
         try {
           const isEnglish = Boolean(currentState.isEnglishCard || currentState.activeCardId === 'card-4');
@@ -3051,7 +3111,6 @@
         }
       });
 
-      // Fix: share karne par link do baar na aaye, sirf ek chhota ?w=... link jaye
       document.getElementById('shareWishBtn').addEventListener('click', async () => {
         const isEnglish = Boolean(currentState.isEnglishCard || currentState.activeCardId === 'card-4');
         const shareUrl = buildShortShareUrl(currentState);
@@ -3079,16 +3138,6 @@
 
       applyStateToDOM(currentState);
       renderCards();
-
-      // Show swipeable install popup on Chrome browser open (auto-dismisses after 10s)
-      if (isChromeBrowser()) {
-        showInstallPopupWithAutoDismiss();
-        window.addEventListener('load', () => {
-          if (!installBannerDismissedForSession) {
-            triggerChromeDefaultInstallPopup();
-          }
-        }, { once: true });
-      }
 
       // Unified viewport & snow canvas sizing
       const snowCanvas = document.getElementById('snowfallCanvas');
